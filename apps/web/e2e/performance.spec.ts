@@ -48,17 +48,23 @@ async function scrollThrough(page: Page) {
   }
 }
 
+// Each landing page joins this list as it ships.
+const LANDING = ["/", "/features", "/decisions"];
+
 test("landing pages animate only transform and opacity, with a cap on glass", async ({ page }) => {
-  await page.goto("/");
-  await settle(page);
-  const running = await animations(page);
-  const costly = running.filter((animation) => animation.properties.some((property) => !CHEAP.has(property)));
-  expect(costly, JSON.stringify(costly)).toEqual([]);
-  expect(await glassOnScreen(page)).toBeLessThanOrEqual(12);
-  for (let step = 0; step < 6; step += 1) {
-    await page.mouse.wheel(0, 900);
-    await page.waitForTimeout(120);
-    expect(await glassOnScreen(page)).toBeLessThanOrEqual(12);
+  test.setTimeout(90_000);
+  for (const path of LANDING) {
+    await page.goto(path);
+    await settle(page);
+    const running = await animations(page);
+    const costly = running.filter((animation) => animation.properties.some((property) => !CHEAP.has(property)));
+    expect(costly, `${path} ${JSON.stringify(costly)}`).toEqual([]);
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < height; y += 450) {
+      await page.evaluate((top) => scrollTo(0, top), y);
+      await page.waitForTimeout(80);
+      expect(await glassOnScreen(page), `${path} at ${y}px`).toBeLessThanOrEqual(12);
+    }
   }
 });
 
