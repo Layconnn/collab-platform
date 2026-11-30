@@ -125,7 +125,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
     <main id="main-content" key={pathname} className="mk-page-enter relative">{children}</main>
     <footer className="relative mt-28 border-t border-[var(--mk-line)]">
       <div className="mx-auto grid max-w-[1180px] gap-8 px-5 py-12 sm:grid-cols-[1.4fr_repeat(3,1fr)] sm:px-8">
-        <div className="col-span-full sm:col-span-1"><Brand /><p className="mt-3.5 max-w-[32ch] text-sm leading-6 text-[var(--mk-muted)]">Where a team&rsquo;s reasoning lives. Built in public, open source.</p></div>
+        <div className="col-span-full sm:col-span-1"><Brand /><p className="mt-3.5 max-w-[32ch] text-sm leading-6 text-[var(--mk-muted)]">Where a team&rsquo;s reasoning lives. Built in public, open source under the MIT license.</p></div>
         {FOOTER.map((column) => <nav key={column.title} aria-label={column.title}>
           <h2 className="m-0 mb-3 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[var(--mk-faint)]">{column.title}</h2>
           <ul className="m-0 list-none p-0">{column.links.map((link) => <li key={link.href}><Link href={link.href} className="block py-1.5 text-sm text-[var(--mk-muted)] hover:text-[var(--mk-ink)]">{link.label}</Link></li>)}</ul>
