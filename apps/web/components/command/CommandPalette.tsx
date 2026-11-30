@@ -9,7 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSearch } from "@/hooks/useSearch";
 import { useWorkspaceDetail, useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { useUiStore } from "@/stores/ui.store";
-import { dialogPanelClasses, dialogTitleClasses, scrimClasses, solidPanelClasses } from "@/components/ui/overlay";
+import { dialogPanelClasses, dialogTitleClasses, palettePanelClasses, scrimClasses } from "@/components/ui/overlay";
 import {
   buildCommands, isMacPlatform, matchCommands, readRecent, recentItems, rememberRecent,
   searchResultItems, seeAllResultsItem, type CommandItem, type SearchHit,
@@ -131,7 +131,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   };
 
   return <div className={`${scrimClasses} z-[60] flex items-start justify-center px-3 pt-[12vh] sm:px-4`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <div role="dialog" aria-modal="true" aria-label="Command palette" className={`${solidPanelClasses} w-full max-w-[38rem] overflow-hidden`}>
+    <div role="dialog" aria-modal="true" aria-label="Command palette" className={`${palettePanelClasses} w-full max-w-[38rem] overflow-hidden`}>
       <input
         ref={inputRef}
         role="combobox"

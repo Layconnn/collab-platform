@@ -33,6 +33,16 @@ function glassOnScreen(page: Page) {
   }).length);
 }
 
+// The largest backdrop blur, in pixels, among surfaces on screen.
+function strongestBlur(page: Page) {
+  return page.evaluate(() => Math.max(0, ...[...document.querySelectorAll<HTMLElement>("body *")].map((element) => {
+    const style = getComputedStyle(element);
+    const filter = style.backdropFilter || (style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter || "";
+    const match = /blur\(([\d.]+)px\)/.exec(filter);
+    return match ? Number(match[1]) : 0;
+  })));
+}
+
 // The landing pages keep a connection or two open, so "network idle" never
 // comes; wait for the load event and a moment for animations to start.
 async function settle(page: Page) {
@@ -105,5 +115,11 @@ test("the dashboard runs no endless animation and uses little glass", async ({ p
   await page.waitForTimeout(500);
   const endless = (await animations(page)).filter((animation) => animation.infinite);
   expect(endless, JSON.stringify(endless)).toEqual([]);
+  expect(await glassOnScreen(page)).toBeLessThanOrEqual(4);
+  // Quieter than the landing pages (22px): no dashboard surface blurs more
+  // than 14px, including the command palette (landing pages PRD, FR-11).
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
+  expect(await strongestBlur(page)).toBeLessThanOrEqual(14);
   expect(await glassOnScreen(page)).toBeLessThanOrEqual(4);
 });

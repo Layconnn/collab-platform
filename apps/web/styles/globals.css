@@ -85,8 +85,9 @@
   --live: #2a6140;
   --callout: #eef5f0;
   --callout-line: #c7dccf;
-  --glass-bar: rgba(243, 243, 239, 0.72);
-  --glass-float: rgba(255, 255, 255, 0.74);
+  --glass-bar: rgba(243, 243, 239, 0.82);
+  --glass-float: rgba(255, 255, 255, 0.86);
+  --glass-sheet: rgba(255, 255, 255, 0.94);
   --glass-line: rgba(21, 32, 26, 0.08);
   --glass-highlight: rgba(255, 255, 255, 0.6);
   --glass-solid: #f3f3ef;
@@ -171,8 +172,9 @@
   --live: #9fd3b4;
   --callout: #15221c;
   --callout-line: #2c4a3a;
-  --glass-bar: rgba(12, 17, 14, 0.66);
-  --glass-float: rgba(22, 30, 26, 0.72);
+  --glass-bar: rgba(12, 17, 14, 0.8);
+  --glass-float: rgba(22, 30, 26, 0.86);
+  --glass-sheet: rgba(22, 30, 26, 0.94);
   --glass-line: rgba(255, 255, 255, 0.09);
   --glass-highlight: rgba(255, 255, 255, 0.06);
   --glass-solid: #121a16;
@@ -426,11 +428,15 @@ select:not([multiple]):not([size]) {
   to { transform: scaleX(1); }
 }
 
-/* Glass only on floating layers: the top bar, floating composers and action
-   bars, the command palette, menus and toasts. Solid where blur is missing or
-   the member prefers less transparency. */
+/* Dashboard glass (landing pages and liquid glass PRD, FR-11): quieter than
+   the landing pages' .glass, with less blur, more opaque fills and no sheen
+   or moving light. Three strengths: the top bar over scrolling content,
+   floating panels (menus, popovers, composers, action bars), and a near-solid
+   sheet for dialogs and the command palette, which sit on a scrim. Solid
+   where blur is missing or the member prefers less transparency. */
 .glass-bar,
-.glass-float {
+.glass-float,
+.glass-sheet {
   background: var(--glass-solid);
   border-color: var(--glass-line);
 }
@@ -438,15 +444,17 @@ select:not([multiple]):not([size]) {
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-bar {
     background: var(--glass-bar);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    backdrop-filter: blur(12px) saturate(1.2);
   }
-  .glass-float {
-    background: var(--glass-float);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    backdrop-filter: blur(20px) saturate(1.4);
+  .glass-float,
+  .glass-sheet {
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
     box-shadow: var(--shadow-float), inset 0 1px 0 var(--glass-highlight);
   }
+  .glass-float { background: var(--glass-float); }
+  .glass-sheet { background: var(--glass-sheet); }
 }
 
 /* Overlays: a soft scrim behind dialogs and the palette, and a short pop for
@@ -487,7 +495,8 @@ select:not([multiple]):not([size]) {
     backdrop-filter: none;
   }
   .glass-bar,
-  .glass-float {
+  .glass-float,
+  .glass-sheet {
     background: var(--glass-solid);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
