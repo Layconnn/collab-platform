@@ -31,7 +31,7 @@ test("landing pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
   const problems: string[] = [];
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    for (const path of ["/", "/features", "/decisions"]) {
+    for (const path of ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap"]) {
       for (const violation of await audit(page, path)) {
         problems.push(`${colorScheme} ${path}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
       }
