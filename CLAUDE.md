@@ -19,7 +19,7 @@ Read [`docs/AGENTS.md`](docs/AGENTS.md) and the [Commons spec map](apps/web/docu
 | One-pass cleanup of a pull request | `/check-pr-status` |
 | Review-and-fix loop until clean | `/finish-pr` |
 | Review a diff against house rules | `/review-commons` or the `review-agent` |
-| Start a multi-PR project | `/prd`, then `/tdd` per change |
+| Start a multi-PR project | `/prd` → `/frd` → `/tdd` (Technical Design Document), then `/test-first` per change |
 | Design a new entity | `entity-design` |
 | Drive the app in a browser, take screenshots | `commons-browser`, then `/upload-screenshots` |
 | Production health, failed deployments | `check-prod`, `investigate-deployment-errors` |
