@@ -46,13 +46,18 @@ function NavLinks({ pathname }: { pathname: string }) {
   const active = MARKETING_LINKS.findIndex((link) => isActive(pathname, link.href));
 
   useBrowserLayoutEffect(() => {
+    // Measure the link's <li>: it is positioned, so the link's own offsetLeft
+    // would be relative to it (always 0). Fonts change widths, so measure
+    // again once they load.
     const place = () => {
-      const target = active >= 0 ? listRef.current?.querySelectorAll<HTMLAnchorElement>("a")[active] : null;
+      const target = active >= 0 ? listRef.current?.querySelectorAll<HTMLAnchorElement>("a")[active]?.parentElement : null;
       setPill(target ? { x: target.offsetLeft, w: target.offsetWidth } : null);
     };
     place();
+    let live = true;
+    document.fonts?.ready.then(() => { if (live) place(); });
     window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    return () => { live = false; window.removeEventListener("resize", place); };
   }, [active]);
 
   return <ul ref={listRef} className="relative m-0 hidden list-none items-center p-0 md:flex">

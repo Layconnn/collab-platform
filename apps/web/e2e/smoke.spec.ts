@@ -16,6 +16,22 @@ test("the landing page invites people to sign up", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
 });
 
+test("the navbar pill sits under the current landing page", async ({ page }) => {
+  for (const [path, name] of [["/features", "Product"], ["/decisions", "Decisions"]] as const) {
+    await page.goto(path);
+    const link = page.getByRole("navigation", { name: "Site" }).getByRole("link", { name });
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(async () => {
+      const [pill, target] = await Promise.all([page.getByTestId("nav-pill").boundingBox(), link.boundingBox()]);
+      expect(Math.abs((pill?.x ?? 0) - (target?.x ?? -99))).toBeLessThan(2);
+      expect(Math.abs((pill?.width ?? 0) - (target?.width ?? -99))).toBeLessThan(2);
+    }).toPass({ timeout: 5000 });
+  }
+  await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Product" }).click();
+  await expect(page).toHaveURL(/\/features$/);
+  await expect(page.getByRole("heading", { level: 1, name: /Everything a team needs/ })).toBeVisible();
+});
+
 test("signed-out visitors are sent to sign in from every signed-in page", async ({ page }) => {
   for (const path of ["/workspace", "/search", "/saved", "/settings", "/settings/email"]) {
     await page.goto(path);
