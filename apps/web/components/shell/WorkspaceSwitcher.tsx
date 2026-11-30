@@ -58,7 +58,8 @@ export function WorkspaceSwitcher({
     <details ref={detailsRef} className="group relative">
       <summary
         ref={summaryRef}
-        aria-label={`Switch workspace. Current: ${label}`}
+        // Starts with the visible text, so voice control can say it (WCAG 2.5.3).
+        aria-label={`${label} workspace. Switch workspace`}
         title={collapsed ? label : undefined}
         className={`flex min-h-12 w-full cursor-pointer list-none items-center gap-2.5 rounded-[10px] bg-sidebar-hover text-left text-sidebar-text-strong outline-none transition-colors duration-150 ease-out hover:bg-sidebar-active focus-visible:ring-2 focus-visible:ring-sidebar-live ${collapsed ? "justify-center px-1" : "px-2"}`}
       >

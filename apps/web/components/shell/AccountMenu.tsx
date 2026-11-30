@@ -24,7 +24,8 @@ export function AccountMenu({
     <details ref={detailsRef} className="group relative">
       <summary
         ref={summaryRef}
-        aria-label={`Account menu for ${label}`}
+        // Starts with the visible name and username (WCAG 2.5.3).
+        aria-label={`${label} ${user.username}, account menu`}
         title={collapsed ? label : undefined}
         className={`flex min-h-12 w-full cursor-pointer list-none items-center gap-2.5 rounded-[10px] bg-sidebar-field px-2 text-left transition-colors duration-150 ease-out hover:bg-sidebar-hover focus-visible:ring-2 focus-visible:ring-sidebar-live ${collapsed ? "justify-center" : ""}`}
       >
