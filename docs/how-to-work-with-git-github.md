@@ -18,7 +18,7 @@ Every pull request starts from a GitHub issue, which records why the work exists
 - The branch starts with the issue number, and the pull request description starts with `Closes #N`.
 - Pull requests target `dev`, and GitHub only acts on closing keywords that reach the default branch. So the squash commit message must also end with `Closes #N`: the `Close issues on dev` workflow (`.github/workflows/close-issues.yml`) closes the issue as soon as that commit lands on `dev`, and the board moves it to Done. The repository builds the squash message from the pull request description (setting `squash_merge_commit_message: PR_BODY`, since 2026-11-25), so `Closes #N` at the top of the description is enough; before that it used the branch's commit messages and issues stayed open.
 - A pull request that delivers only part of an issue says `Part of #N` and never puts `close`, `closes`, `fix`, `fixes`, `resolve` or `resolves` before the issue number anywhere in its description, even across a line break: the workflow reads the whole message as one line and would close the issue early (it happened with #172).
-- A project planned with `/prd` gets one issue per pull request in its delivery plan.
+- Every project is planned with `/prd` → `/frd` → `/tdd` (product, functional requirements, Technical Design Document); the TDD's delivery plan gets one issue per pull request.
 
 ### Branch Naming
 
@@ -96,7 +96,7 @@ Embed with `![alt](<asset-url>)`. Dragging an image into the web editor is a fin
 
 ### Referencing Requirements
 
-When a change addresses a requirement with a stable ID from a project `PRD.md` (for example `FR-2`, `NFR-1`), put the ID at the end of the title in parentheses and add an `Addresses: FR-2` line near the top of the description.
+When a change addresses a requirement with a stable ID from a project `FRD.md` (or an older `PRD.md`; for example `FR-2`, `NFR-1`), put the ID at the end of the title in parentheses and add an `Addresses: FR-2` line near the top of the description.
 
 ### Reviewers and Labels
 
