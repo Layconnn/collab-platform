@@ -15,7 +15,8 @@
     "./home": "./src/home.ts",
     "./files": "./src/files.ts",
     "./preferences": "./src/preferences.ts",
-    "./security": "./src/security.ts"
+    "./security": "./src/security.ts",
+    "./live": "./src/live.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

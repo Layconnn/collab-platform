@@ -1,6 +1,7 @@
 import type { DismissNeedsInput, NeedsYouInput } from "@repo/validators/home";
 
 import { prisma } from "../db/prisma";
+import { emitLive } from "../live/publish";
 
 // "Needs you": what is waiting on a member across all their workspaces.
 // Each provider returns items of one kind; the Home combines and orders them.
@@ -234,6 +235,7 @@ export const homeService = {
       where: { id: { in: input.notificationIds }, recipientUserId: userId, readAt: null, type: { in: ["MENTION", "COMMENT_CREATED"] } },
       data: { readAt: new Date() },
     });
+    emitLive({ k: "home.dismissed", u: userId, by: userId });
     return { dismissed: result.count };
   },
 
@@ -251,6 +253,7 @@ export const homeService = {
         data: { readAt: now },
       }),
     ]);
+    emitLive({ k: "home.dismissed", u: userId, by: userId });
     return { dismissed: mentioned.count + replied.count };
   },
 };

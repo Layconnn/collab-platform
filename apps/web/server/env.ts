@@ -28,6 +28,11 @@ const envSchema = z.object({
   // Encrypts authenticator secrets (two-step sign-in). Falls back to a key
   // derived from JWT_SECRET; set it before rotating JWT_SECRET.
   TOTP_ENCRYPTION_KEY: z.string().min(32).optional(),
+  // Live updates (live updates TDD). "ably" in production with ABLY_API_KEY;
+  // "local" (Redis pub/sub + a stream route) for development and CI. Unset:
+  // off, and pages behave as they did before live updates.
+  LIVE_DRIVER: z.enum(["ably", "local"]).optional(),
+  ABLY_API_KEY: z.string().regex(/^[^.:]+\.[^.:]+:.+$/, "ABLY_API_KEY must look like app.key:secret").optional(),
 });
 
 export const env = envSchema.parse(process.env);
