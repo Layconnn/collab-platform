@@ -1,4 +1,4 @@
-import { createUploadInputSchema } from "@repo/validators/files";
+import { createUploadInputSchema, storageUsageInputSchema } from "@repo/validators/files";
 
 import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
@@ -16,6 +16,10 @@ function limited(routeKey: string, limit: number) {
 export const attachmentRouter = createTRPCRouter({
   // Whether attaching is switched on (NFR-6); the composer hides it otherwise.
   config: protectedProcedure.query(() => attachmentService.config()),
+  // Workspace settings PRD, FR-3 and FR-4.
+  storageUsage: limited("attachment.storageUsage", 60).input(storageUsageInputSchema).query(({ ctx, input }) =>
+    execute(() => attachmentService.storageUsage(ctx.user.id, input.workspaceId)),
+  ),
   createUpload: limited("attachment.createUpload", 30).input(createUploadInputSchema).mutation(({ ctx, input }) =>
     execute(() => attachmentService.createUpload(ctx.user.id, input)),
   ),

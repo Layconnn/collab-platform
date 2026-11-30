@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { allowedFileType, FILE_LIMITS, isImageType, type CreateUploadInput } from "@repo/validators/files";
+import { allowedFileType, FILE_LIMITS, isImageType, STORAGE_KINDS, storageKind, type CreateUploadInput } from "@repo/validators/files";
 import type { Prisma, WorkspaceRole } from "../../../app/generated/prisma/client";
 
 import { prisma } from "../../db/prisma";
@@ -57,6 +57,55 @@ export async function newUploadIds(target: AttachmentTarget, desired: string[]) 
 }
 
 export const attachmentService = {
+  // Workspace settings PRD, FR-3 and FR-4: what counts against the 1 GB
+  // (every row, pending or attached, exactly as the upload check sums it),
+  // by kind, and the ten largest attached files with where they live.
+  async storageUsage(userId: string, workspaceId: string) {
+    if (!(await getMembershipRole(workspaceId, userId))) throw new AppError("NOT_FOUND", "Workspace not found.");
+    const [groups, largest] = await Promise.all([
+      prisma.attachment.groupBy({ by: ["contentType"], where: { workspaceId }, _sum: { size: true }, _count: { _all: true } }),
+      prisma.attachment.findMany({
+        where: { workspaceId, status: "ATTACHED" },
+        orderBy: [{ size: "desc" }, { id: "asc" }],
+        take: 10,
+        select: {
+          id: true, fileName: true, size: true, contentType: true, createdAt: true,
+          uploader: { select: { name: true, username: true } },
+          discussion: { select: { id: true, title: true } },
+          comment: { select: { id: true, discussionId: true, discussion: { select: { title: true } } } },
+          decision: { select: { id: true, question: true } },
+        },
+      }),
+    ]);
+    const totals = new Map(STORAGE_KINDS.map((item) => [item.kind, { bytes: 0, count: 0 }]));
+    for (const group of groups) {
+      const total = totals.get(storageKind(group.contentType))!;
+      total.bytes += group._sum.size ?? 0;
+      total.count += group._count._all;
+    }
+    const base = `/workspace/${workspaceId}`;
+    return {
+      usedBytes: [...totals.values()].reduce((sum, total) => sum + total.bytes, 0),
+      limitBytes: FILE_LIMITS.maxWorkspaceBytes,
+      kinds: STORAGE_KINDS.map((item) => ({ kind: item.kind, label: item.label, ...totals.get(item.kind)! })),
+      largest: largest.map((file) => ({
+        id: file.id,
+        fileName: file.fileName,
+        size: file.size,
+        contentType: file.contentType,
+        uploadedAt: file.createdAt,
+        uploader: file.uploader ? (file.uploader.name?.trim() || file.uploader.username) : "Former member",
+        place: file.decision
+          ? { kind: "decision" as const, title: file.decision.question, href: `${base}/decisions/${file.decision.id}` }
+          : file.comment
+            ? { kind: "reply" as const, title: file.comment.discussion.title, href: `${base}/discussions/${file.comment.discussionId}#comment-${file.comment.id}` }
+            : file.discussion
+              ? { kind: "discussion" as const, title: file.discussion.title, href: `${base}/discussions/${file.discussion.id}` }
+              : null,
+      })),
+    };
+  },
+
   config() {
     return { enabled: configuredStorage() !== null };
   },
@@ -83,7 +132,8 @@ export const attachmentService = {
       await tx.$queryRaw`SELECT "id" FROM "Workspace" WHERE "id" = ${input.workspaceId} FOR NO KEY UPDATE`;
       const used = await tx.attachment.aggregate({ where: { workspaceId: input.workspaceId }, _sum: { size: true } });
       if ((used._sum.size ?? 0) + input.size > FILE_LIMITS.maxWorkspaceBytes) {
-        throw new AppError("BAD_REQUEST", "This workspace has used its 1 GB of file storage.");
+        const left = Math.max(0, FILE_LIMITS.maxWorkspaceBytes - (used._sum.size ?? 0));
+        throw new AppError("BAD_REQUEST", `This file doesn't fit: the workspace has ${Math.floor(left / (1024 * 1024))} MB left of its 1 GB. Removing files from posts frees space.`);
       }
       return tx.attachment.create({
         data: { workspaceId: input.workspaceId, uploaderId: userId, key, fileName: input.fileName, contentType: type.contentType, size: input.size },
