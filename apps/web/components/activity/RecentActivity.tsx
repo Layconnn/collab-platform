@@ -118,7 +118,9 @@ export function describeActivity(item: ActivityEntry, workspaceId: string): { le
       : { lead: "removed", subject: plain(member) };
     case "OWNERSHIP_TRANSFERRED": return { lead: "transferred ownership to", subject: plain(member) };
     case "WORKSPACE_CREATED": return { lead: "created the workspace", subject: plain(summaryText(item.summary, "name", "")) };
-    case "WORKSPACE_UPDATED": return { lead: "renamed the workspace to", subject: plain(summaryText(item.summary, "name", "a new name")) };
+    case "WORKSPACE_UPDATED": return item.summary?.previousName && item.summary.previousName === item.summary.name && item.summary.previousSlug !== item.summary.slug
+      ? { lead: "changed the workspace address to", subject: plain(`/${summaryText(item.summary, "slug", "")}`) }
+      : { lead: "renamed the workspace to", subject: plain(summaryText(item.summary, "name", "a new name")) };
     default: return { lead: "made a change", subject: null };
   }
 }

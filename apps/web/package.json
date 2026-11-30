@@ -40,6 +40,7 @@
     "test:leave-workspace-api": "node --test server/api/leave-workspace.integration.test.mjs",
     "test:account-api": "node --test server/api/account.integration.test.mjs",
     "test:email-change-api": "node --test server/api/email-change.integration.test.mjs",
+    "test:workspace-settings-api": "node --test server/api/workspace-settings.integration.test.mjs",
     "test:integration": "node --test server/api/integration.test.mjs",
     "test:e2e": "playwright test"
   },

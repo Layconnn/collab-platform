@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test, { after } from "node:test";
+
+import createJiti from "jiti";
+
+// Workspace settings (workspace settings PRD) against a real database and
+// Redis: renaming and changing the address, seen by every member at once.
+const databaseUrl = process.env.DECISION_TEST_DATABASE_URL;
+if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith("_decision_test")) {
+  throw new Error("Set DECISION_TEST_DATABASE_URL to an isolated database ending in _decision_test.");
+}
+process.env.NODE_ENV = "test";
+process.env.DATABASE_URL = databaseUrl;
+process.env.REDIS_URL ??= "redis://localhost:6379";
+process.env.JWT_SECRET ??= "test-jwt-secret-123456789";
+
+const jiti = createJiti(import.meta.url, { nativeModules: ["@prisma/client"] });
+const { workspaceRouter } = jiti("./routers/workspace.router.ts");
+const { prisma } = jiti("../db/prisma.ts");
+const { redis } = jiti("../cache/redis.ts");
+const originalIncr = redis.incr.bind(redis);
+redis.incr = async (key) => (key.startsWith("ratelimit:") ? 1 : originalIncr(key));
+
+const suffix = () => randomUUID().replaceAll("-", "").slice(0, 12);
+const createdUserIds = [];
+const context = (userId) => ({
+  user: { id: userId }, requestId: `ws-settings-${suffix()}`, headers: new Headers(),
+  requestMethod: "POST", ip: null, responseHeaders: new Headers(),
+});
+const workspaces = (userId) => workspaceRouter.createCaller(context(userId));
+
+async function user(name) {
+  const unique = suffix();
+  const created = await prisma.user.create({ data: { email: `${unique}@example.test`, username: `wss_${unique}`, name } });
+  createdUserIds.push(created.id);
+  return created;
+}
+
+async function team() {
+  const [maya, lee, sam] = await Promise.all(["Maya", "Lee", "Sam"].map(user));
+  const ws = await workspaces(maya.id).create({ name: "Platfrom", slug: `platfrom-${suffix()}` });
+  await prisma.workspaceMember.createMany({ data: [
+    { workspaceId: ws.id, userId: lee.id, role: "ADMIN" },
+    { workspaceId: ws.id, userId: sam.id, role: "MEMBER" },
+  ] });
+  return { ws, maya, lee, sam };
+}
+const listedNames = async (userId) => (await workspaces(userId).listForUser({ take: 20 })).items.map((item) => item.name);
+
+after(async () => {
+  await prisma.workspace.deleteMany({ where: { ownerId: { in: createdUserIds } } });
+  for (const id of createdUserIds.reverse()) await prisma.user.deleteMany({ where: { id } });
+  await prisma.$disconnect();
+  redis.disconnect();
+});
+
+test("an admin renames the workspace; every member sees the new name at once", async () => {
+  const { ws, lee, sam } = await team();
+  assert.deepEqual(await listedNames(sam.id), ["Platfrom"]); // cached now
+  const renamed = await workspaces(lee.id).update({ workspaceId: ws.id, name: "Platform" });
+  assert.equal(renamed.name, "Platform");
+  assert.deepEqual(await listedNames(sam.id), ["Platform"]);
+  assert.equal((await workspaces(sam.id).getById({ workspaceId: ws.id })).name, "Platform");
+
+  const event = await prisma.activityEvent.findFirstOrThrow({ where: { workspaceId: ws.id, kind: "WORKSPACE_UPDATED" }, orderBy: { createdAt: "desc" } });
+  assert.equal(event.summary.previousName, "Platfrom");
+  assert.equal(event.summary.name, "Platform");
+});
+
+test("the address can change unless another workspace uses it; members can't change either", async () => {
+  const { ws, maya, sam } = await team();
+  const other = await team();
+  const slug = `platform-${suffix()}`;
+  await workspaces(maya.id).update({ workspaceId: ws.id, slug });
+  assert.equal((await prisma.workspace.findUniqueOrThrow({ where: { id: ws.id } })).slug, slug);
+  const event = await prisma.activityEvent.findFirstOrThrow({ where: { workspaceId: ws.id, kind: "WORKSPACE_UPDATED" }, orderBy: { createdAt: "desc" } });
+  assert.equal(event.summary.previousName, event.summary.name);
+  assert.notEqual(event.summary.previousSlug, event.summary.slug);
+
+  await assert.rejects(workspaces(other.maya.id).update({ workspaceId: other.ws.id, slug }), (error) => error.code === "CONFLICT");
+  await assert.rejects(workspaces(sam.id).update({ workspaceId: ws.id, name: "Mine now" }), (error) => error.code === "FORBIDDEN" || error.code === "NOT_FOUND");
+  assert.equal((await prisma.workspace.findUniqueOrThrow({ where: { id: ws.id } })).name, "Platfrom");
+});

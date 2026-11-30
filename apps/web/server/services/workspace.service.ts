@@ -115,6 +115,12 @@ export async function invalidateWorkspaceCache(workspaceId: string): Promise<voi
   await redisCache.delByPattern(`workspace:${workspaceId}:members:*`);
 }
 
+// Every member's cached workspace list, after a rename or a deletion
+// (workspace settings PRD, FR-2 and FR-7).
+export async function invalidateMemberWorkspaceLists(userIds: string[]): Promise<void> {
+  for (const userId of new Set(userIds)) await invalidateUserWorkspaceLists(userId);
+}
+
 export async function invalidateUserWorkspaceLists(userId: string): Promise<void> {
   await redisCache.delByPattern(`user:${userId}:workspaces:*`);
 }
@@ -264,6 +270,7 @@ export const workspaceService = {
 
     try {
       const updated = await prisma.$transaction(async (tx) => {
+        const before = await tx.workspace.findUnique({ where: { id: input.workspaceId }, select: { name: true, slug: true } });
         const changed = await tx.workspace.update({
           where: { id: input.workspaceId },
           data: {
@@ -285,13 +292,15 @@ export const workspaceService = {
           kind: "WORKSPACE_UPDATED",
           subjectType: "WORKSPACE",
           subjectId: changed.id,
-          summary: { name: changed.name, slug: changed.slug },
+          summary: { name: changed.name, slug: changed.slug, previousName: before?.name ?? null, previousSlug: before?.slug ?? null },
         });
         return changed;
       });
 
+      // The new name shows in every member's sidebar and switcher.
+      const members = await prisma.workspaceMember.findMany({ where: { workspaceId: input.workspaceId }, select: { userId: true } });
       await invalidateWorkspaceCache(input.workspaceId);
-      await invalidateUserWorkspaceLists(userId);
+      await invalidateMemberWorkspaceLists([userId, ...members.map((member) => member.userId)]);
 
       return updated;
     } catch (error) {
