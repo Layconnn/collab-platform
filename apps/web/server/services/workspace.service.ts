@@ -314,8 +314,18 @@ export const workspaceService = {
     }
   },
 
+  // Workspace settings PRD, FR-6 and FR-7: owner only, after typing the
+  // name. Discussions, decisions and files go with it (files leave storage
+  // through the daily clean-up queue), and it disappears for every member.
   async remove(userId: string, input: DeleteWorkspaceInput, context: RequestContext) {
     await requireRoleForAction(input.workspaceId, userId, WORKSPACE_ACTIONS.TRANSFER_OWNERSHIP, context.requestId);
+
+    const workspace = await prisma.workspace.findUnique({ where: { id: input.workspaceId }, select: { name: true } });
+    if (!workspace) throw new AppError("NOT_FOUND", "Workspace not found.");
+    if (input.confirmName.trim() !== workspace.name) {
+      throw new AppError("BAD_REQUEST", "Type the workspace's name exactly to delete it.");
+    }
+    const members = await prisma.workspaceMember.findMany({ where: { workspaceId: input.workspaceId }, select: { userId: true } });
 
     try {
       await prisma.workspace.delete({
@@ -329,7 +339,8 @@ export const workspaceService = {
     }
 
     await invalidateWorkspaceCache(input.workspaceId);
-    await invalidateUserWorkspaceLists(userId);
+    await redisCache.delByPattern(`workspace:${input.workspaceId}:*`);
+    await invalidateMemberWorkspaceLists([userId, ...members.map((member) => member.userId)]);
 
     return { success: true as const };
   },

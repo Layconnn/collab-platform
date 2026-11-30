@@ -299,6 +299,8 @@ test("a person downloads their data, closes their account and reopens it by sign
 });
 
 test("a teammate without an account joins with an invite link", async ({ page, browser }) => {
+  // Joining, leaving, renaming and deleting: a long journey.
+  test.setTimeout(90_000);
   const id = unique();
   const workspaceName = `Invite ${id}`;
   let link = "";
@@ -366,5 +368,17 @@ test("a teammate without an account joins with an invite link", async ({ page, b
     const activity = page.getByRole("list", { name: "Recent activity" }).getByRole("listitem");
     await expect(activity.filter({ hasText: `guest_${id} left the workspace` })).toBeVisible();
     await expect(activity.filter({ hasText: `renamed the workspace to ${workspaceName} HQ` })).toBeVisible();
+  });
+
+  await test.step("the owner deletes the workspace", async () => {
+    // Workspace settings PRD, FR-6 and FR-7.
+    await page.getByRole("link", { name: "Settings", exact: true }).first().click();
+    await page.getByRole("button", { name: "Delete workspace…" }).click();
+    const confirm = page.getByRole("button", { name: "Delete workspace", exact: true });
+    await expect(confirm).toBeDisabled();
+    await page.getByLabel(`Type ${workspaceName} HQ to confirm`).fill(`${workspaceName} HQ`);
+    await confirm.click();
+    await expect(page).toHaveURL(/\/workspace$/);
+    await expect(page.getByRole("navigation", { name: "Your workspaces" }).getByText(`${workspaceName} HQ`)).toHaveCount(0);
   });
 });

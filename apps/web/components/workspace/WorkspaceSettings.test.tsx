@@ -7,9 +7,11 @@ const mocks = vi.hoisted(() => ({
   error: null as null | { data: { code: string } },
 }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => ({ data: mocks.workspace, error: null }),
   useUpdateWorkspace: () => ({ mutate: mocks.update, isPending: false, error: mocks.error }),
+  useDeleteWorkspace: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null }),
 }));
 
 import { WorkspaceSettings } from "./WorkspaceSettings";
@@ -53,5 +55,15 @@ describe("Workspace settings", () => {
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     expect(screen.getByText("Only admins and the owner can change the name and address.")).toBeTruthy();
     expect(screen.getByText("Member")).toBeTruthy();
+  });
+
+  it("shows the danger zone to the owner only", () => {
+    render(<WorkspaceSettings workspaceId="w1" />);
+    expect(screen.queryByRole("heading", { name: "Danger zone" })).toBeNull();
+    cleanup();
+    mocks.workspace.viewerRole = "OWNER";
+    render(<WorkspaceSettings workspaceId="w1" />);
+    expect(screen.getByRole("heading", { name: "Danger zone" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete workspace…" })).toBeTruthy();
   });
 });

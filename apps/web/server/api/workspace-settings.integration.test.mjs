@@ -111,3 +111,28 @@ test("storage use: what counts against the 1 GB, by kind, and the largest files 
 
   await assert.rejects(attachmentRouter.createCaller(context(outsider.id)).storageUsage({ workspaceId: ws.id }), (error) => error.code === "NOT_FOUND");
 });
+
+test("only the owner deletes, after typing the name; it vanishes for every member and its files are queued", async () => {
+  const { ws, maya, lee, sam } = await team();
+  const discussion = await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: sam.id, title: "Old test", body: "To be deleted." } });
+  const key = `files/${ws.id}/${suffix()}`;
+  await prisma.attachment.create({ data: { workspaceId: ws.id, key, fileName: "a.pdf", contentType: "application/pdf", size: 10, status: "ATTACHED", attachedAt: new Date(), discussionId: discussion.id, uploaderId: sam.id } });
+  await prisma.userPreference.create({ data: { userId: sam.id, defaultWorkspaceId: ws.id, lastWorkspaceId: ws.id } });
+  assert.deepEqual(await listedNames(sam.id), ["Platfrom"]); // cached now
+
+  await assert.rejects(workspaces(lee.id).remove({ workspaceId: ws.id, confirmName: "Platfrom" }), (error) => error.code === "FORBIDDEN" || error.code === "NOT_FOUND");
+  await assert.rejects(workspaces(maya.id).remove({ workspaceId: ws.id, confirmName: "platfrom" }), (error) => error.code === "BAD_REQUEST");
+  assert.ok(await prisma.workspace.findUnique({ where: { id: ws.id } }));
+
+  assert.deepEqual(await workspaces(maya.id).remove({ workspaceId: ws.id, confirmName: "Platfrom" }), { success: true });
+  assert.equal(await prisma.workspace.findUnique({ where: { id: ws.id } }), null);
+  assert.equal(await prisma.discussion.findUnique({ where: { id: discussion.id } }), null);
+  assert.deepEqual(await listedNames(sam.id), []);
+  assert.deepEqual(await listedNames(lee.id), []);
+  await assert.rejects(workspaces(sam.id).getById({ workspaceId: ws.id }), (error) => error.code === "NOT_FOUND" || error.code === "FORBIDDEN");
+  const prefs = await prisma.userPreference.findUniqueOrThrow({ where: { userId: sam.id } });
+  assert.equal(prefs.defaultWorkspaceId, null);
+  assert.equal(prefs.lastWorkspaceId, null);
+  assert.equal(await prisma.deletedFile.count({ where: { key } }), 1);
+  await prisma.deletedFile.deleteMany({ where: { key } });
+});

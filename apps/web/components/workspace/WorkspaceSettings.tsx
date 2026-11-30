@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { DeleteWorkspace } from "@/components/workspace/DeleteWorkspace";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { useUpdateWorkspace, useWorkspaceDetail } from "@/hooks/useWorkspace";
@@ -110,6 +111,9 @@ export function WorkspaceSettings({ workspaceId, children }: { workspaceId: stri
         </p>
       </WorkspaceSection>
       {children}
+      {data.viewerRole === "OWNER" ? <WorkspaceSection id="delete-title" title="Danger zone">
+        <DeleteWorkspace workspaceId={workspaceId} name={data.name} />
+      </WorkspaceSection> : null}
     </div>
   </div>;
 }
