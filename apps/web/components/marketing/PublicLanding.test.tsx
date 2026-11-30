@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { ChakraProvider } from "@chakra-ui/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import Home from "@/app/page";
+import Home from "@/app/(marketing)/page";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { uiSystem } from "@/lib/ui-system";
 
@@ -57,12 +57,6 @@ describe("public landing page", () => {
     expect(
       routeLinks.some((link) => link.getAttribute("href") === "/register"),
     ).toBe(true);
-    expect(
-      screen.getByRole("button", { name: "Appearance: System" }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "How it works" }).getAttribute("href"),
-    ).toBe("#how-it-works");
   });
 
   it("keeps one accessible hero heading and reveals the illustrative thread", async () => {

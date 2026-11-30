@@ -12,7 +12,6 @@ import {
 
 import { ProductPreview } from "@/components/marketing/ProductPreview";
 import { TextReveal } from "@/components/marketing/TextReveal";
-import { PublicThemeControl } from "@/components/theme/PublicThemeControl";
 
 export const metadata: Metadata = {
   title: "Commons | Conversations worth keeping",
@@ -69,62 +68,8 @@ const primaryAction =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand-action px-5 py-3 text-sm font-semibold text-on-brand-action transition-colors hover:bg-brand-action-hover active:bg-brand-action-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 export default function Home() {
   return (
-    <div className="min-w-0 bg-surface text-text-primary">
-      <a
-        href="#main-content"
-        className="sr-only z-50 rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
-      >
-        Skip to content
-      </a>
-      <header className="relative z-20 border-b border-border-subtle bg-surface">
-        <div className="mx-auto flex h-[68px] max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            aria-label="Commons home"
-            className="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring"
-          >
-            <span
-              aria-hidden="true"
-              className="grid size-8 shrink-0 place-items-center rounded bg-brand-accent text-sm font-bold text-on-brand-accent"
-            >
-              C
-            </span>
-            <span className="truncate text-[15px] font-semibold text-text-primary">
-              Commons
-            </span>
-          </Link>
-          <nav
-            aria-label="Public navigation"
-            className="flex shrink-0 items-center gap-1 sm:gap-2"
-          >
-            <Link
-              href="#how-it-works"
-              className="hidden min-h-10 items-center rounded-md px-3 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring md:inline-flex"
-            >
-              How it works
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex min-h-10 items-center rounded-md px-2.5 text-xs font-semibold text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:px-3 sm:text-sm"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-brand-action px-3 text-xs font-semibold text-on-brand-action transition-colors hover:bg-brand-action-hover active:bg-brand-action-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:px-4 sm:text-sm"
-            >
-              Get started{" "}
-              <ArrowRight
-                aria-hidden="true"
-                size={14}
-                className="hidden sm:block"
-              />
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      <main id="main-content">
+    <div className="min-w-0">
+      <div>
         <section
           aria-labelledby="hero-title"
           className="border-b border-editorial-stage-border bg-editorial-forest text-editorial-cream"
@@ -441,44 +386,7 @@ export default function Home() {
             </div>
           </div>
         </section>
-      </main>
-
-      <footer className="bg-surface">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-5 px-4 py-7 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="grid size-7 place-items-center rounded bg-brand-accent text-xs font-bold text-on-brand-accent"
-            >
-              C
-            </span>
-            <span className="text-sm font-semibold text-text-primary">
-              Commons
-            </span>
-            <span className="hidden border-l border-border pl-3 text-xs text-text-muted sm:inline">
-              Thoughtful work happens here.
-            </span>
-          </div>
-          <nav
-            aria-label="Footer"
-            className="flex items-center gap-5 text-xs font-medium text-text-secondary"
-          >
-            <Link
-              href="/login"
-              className="hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/register"
-              className="hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
-            >
-              Get started
-            </Link>
-          </nav>
-        </div>
-      </footer>
-      <PublicThemeControl />
+      </div>
     </div>
   );
 }
