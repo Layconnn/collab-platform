@@ -6,8 +6,7 @@
 export const floatPanelClasses = "canopy-panel glass-float canopy-pop rounded-xl border text-text-primary outline-none";
 
 // Solid floating panels: menus over the forest sidebar (account, workspace
-// switcher), where glass would lose contrast, and the command palette, which
-// sits on a scrim that would turn glass grey.
+// switcher), where glass would lose contrast.
 export const solidPanelClasses = "canopy-panel canopy-pop rounded-xl border border-border bg-surface text-text-primary shadow-float outline-none";
 
 // One row in a menu or popover.
@@ -16,9 +15,13 @@ export const menuItemClasses = "flex min-h-9 w-full items-center gap-2.5 rounded
 // The full-screen layer behind a dialog or the palette.
 export const scrimClasses = "canopy-scrim canopy-fade fixed inset-0";
 
-// A dialog panel: solid surface, large radius, floating shadow. A bottom sheet
-// on phones where the dialog allows it.
-export const dialogPanelClasses = "canopy-panel canopy-pop rounded-t-2xl border border-border bg-surface text-text-primary shadow-float outline-none sm:rounded-2xl";
+// The command palette: the near-solid glass sheet, so it stays readable on
+// the scrim (landing pages and liquid glass PRD, FR-11).
+export const palettePanelClasses = "canopy-panel glass-sheet canopy-pop rounded-xl border text-text-primary outline-none";
+
+// A dialog panel: the near-solid glass sheet, large radius, floating shadow.
+// A bottom sheet on phones where the dialog allows it.
+export const dialogPanelClasses = "canopy-panel glass-sheet canopy-pop rounded-t-2xl border text-text-primary outline-none sm:rounded-2xl";
 
 // Dialog headings use the serif title, like page titles.
 export const dialogTitleClasses = "font-serif text-[1.625rem] leading-tight tracking-[-0.01em] text-text-primary";

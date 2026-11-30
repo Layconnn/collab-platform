@@ -70,7 +70,7 @@ contrast in both themes.
 | Live and callouts | `bg-live`, `bg-callout`, `border-callout-line` |
 | Elevation | `shadow-card`, `shadow-lift`, `shadow-float` |
 | Type | `font-serif` (Instrument Serif, page titles only), `type-canopy-title`, `type-canopy-label` (mono section labels) |
-| Glass | `glass-bar` (top bar), `glass-float` (floating composers and action bars, menus and popovers over page content); both fall back to solid without `backdrop-filter` or under reduced transparency. Menus over the forest sidebar and the command palette stay solid: glass loses contrast over the sidebar and turns grey over a scrim |
+| Glass | Dashboard glass is quieter than the landing pages' `.glass` (22px blur, sheen, moving lights): at most 14px blur, opaque fills, no sheen, nothing that moves. `glass-bar` (top bar, 12px), `glass-float` (floating composers and action bars, menus and popovers over page content), `glass-sheet` (near-solid, for dialogs and the command palette over a scrim). All fall back to solid without `backdrop-filter` or under reduced transparency. Menus over the forest sidebar stay solid, where glass loses contrast. `e2e/performance.spec.ts` checks the 14px ceiling and at most 4 glass surfaces on screen |
 | Motion | `canopy-rise`, `canopy-stagger` (children rise in 40 ms steps), `canopy-lift`, `canopy-zoom`, `canopy-row`, `canopy-live`, `canopy-grow`; all off under reduced motion |
 | Overlays | `canopy-scrim` (the layer behind dialogs and the palette, `--scrim`), `canopy-fade`, `canopy-pop` (anything that opens), `canopy-panel` (overlay frames: no focus ring on the frame, its rows show focus) |
 | Form fields | Global in `styles/globals.css` (#193): inputs, textareas and selects never draw an outline (`!outline-none`); focus shows as a `--focus-ring` border and a soft ring, or on the frame for a field marked `canopy-inset`. Every select gets the same chevron (`--select-chevron`), inset by `0.85em` with `2.6em` kept on the right, so it scales with the field. Don't add per-field outline or arrow styles |
@@ -86,7 +86,8 @@ needs something they lack.
 
 Everything that floats uses the classes in `components/ui/overlay.ts`:
 `floatPanelClasses` (glass menus and popovers), `solidPanelClasses` (sidebar
-menus, the palette), `menuItemClasses` (one row), `scrimClasses`,
+menus), `palettePanelClasses` (the command palette, glass sheet),
+`menuItemClasses` (one row), `scrimClasses`,
 `dialogPanelClasses`, `dialogTitleClasses` (serif, like page titles) and
 `overlayLabelClasses` (the mono label above a dialog title). Dialogs build on
 `components/common/Modal.tsx`, which handles focus, Escape, the scrim and the
