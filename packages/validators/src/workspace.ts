@@ -28,8 +28,10 @@ export const updateWorkspaceInputSchema = z.object({
     .optional(),
 });
 
+// Workspace settings PRD, FR-6: the owner types the workspace's name.
 export const deleteWorkspaceInputSchema = z.object({
   workspaceId: workspaceIdSchema,
+  confirmName: z.string().max(200),
 });
 
 export const getWorkspaceByIdInputSchema = z.object({

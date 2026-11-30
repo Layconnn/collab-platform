@@ -92,7 +92,7 @@ export const workspaceRouter = createTRPCRouter({
     execute(() => workspaceService.update(ctx.user.id, input, { requestId: ctx.requestId })),
   ),
 
-  remove: protectedProcedure.input(deleteWorkspaceInputSchema).mutation(({ ctx, input }) =>
+  remove: removeMemberProcedure.input(deleteWorkspaceInputSchema).mutation(({ ctx, input }) =>
     execute(() => workspaceService.remove(ctx.user.id, input, { requestId: ctx.requestId })),
   ),
 

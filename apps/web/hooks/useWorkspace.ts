@@ -36,6 +36,14 @@ export function useUpdateWorkspace() {
   });
 }
 
+// Workspace settings PRD, FR-6.
+export function useDeleteWorkspace() {
+  const utils = trpc.useUtils();
+  return trpc.workspace.remove.useMutation({
+    onSuccess: () => utils.workspace.listForUser.invalidate(),
+  });
+}
+
 export function useWorkspaceDetail(workspaceId: string, enabled = true) {
   return trpc.workspace.getById.useQuery({ workspaceId }, { enabled: enabled && Boolean(workspaceId) });
 }
