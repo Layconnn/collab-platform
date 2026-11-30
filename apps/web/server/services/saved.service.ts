@@ -5,6 +5,7 @@ import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { activityActorLabel } from "./activity.service";
 import { excerpt } from "./pin.service";
+import { emitLive } from "../live/publish";
 
 // Saved items (Markdown, reactions, follow and pin PRD, FR-16 to FR-18): a
 // member's private list of discussions, replies and decisions to come back to.
@@ -52,6 +53,7 @@ export const savedService = {
     } else {
       await prisma.savedItem.deleteMany({ where: { userId, workspaceId: input.workspaceId, ...target } });
     }
+    emitLive({ k: "saved.changed", u: userId, by: userId });
     return this.idsInWorkspace(userId, { workspaceId: input.workspaceId });
   },
 

@@ -13,6 +13,7 @@ import type {
   NotificationJobName,
   NotificationQueuePayload,
 } from "./notification.queue";
+import { emitLive } from "../live/publish";
 
 // Persists one notification job. Shared by the BullMQ worker and the Vercel Queue
 // consumer; both may deliver a job more than once, so the write is an upsert on
@@ -111,6 +112,10 @@ export async function deliverFanout(event: NotificationEvent): Promise<number> {
     })),
     skipDuplicates: true,
   });
+  // Each recipient's Inbox and unread count update live (live updates FR-8).
+  for (const recipient of new Set(deliveries.map((delivery) => delivery.recipientUserId))) {
+    emitLive({ k: "notification.created", u: recipient, by: event.actorUserId });
+  }
 
   const timestamp = new Date().toISOString();
   for (const delivery of deliveries) {

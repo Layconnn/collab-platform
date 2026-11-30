@@ -45,7 +45,7 @@ describe("Privacy", () => {
 
   it("names every place data is stored and how to export or delete it", () => {
     render(<Privacy />);
-    for (const provider of ["Vercel", "Neon", "Upstash", "Cloudflare R2", "Resend", "Sentry"]) expect(screen.getByText(provider)).toBeTruthy();
+    for (const provider of ["Vercel", "Neon", "Upstash", "Cloudflare R2", "Resend", "Ably", "Sentry"]) expect(screen.getByText(provider)).toBeTruthy();
     expect(screen.getByText(/download everything about your account as a JSON file/)).toBeTruthy();
     expect(screen.getByText(/change your email address, or close your account/)).toBeTruthy();
   });

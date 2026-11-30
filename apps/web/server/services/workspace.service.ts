@@ -37,6 +37,7 @@ import {
   assertExactlyOneOwner,
 } from "./workspace.permissions";
 import { toPaginatedResult, type PaginatedResult } from "../../src/common/utils/pagination";
+import { emitLive } from "../live/publish";
 
 const WORKSPACE_TTL_SECONDS = 120;
 const WORKSPACE_LIST_TTL_SECONDS = 60;
@@ -341,6 +342,7 @@ export const workspaceService = {
     await invalidateWorkspaceCache(input.workspaceId);
     await redisCache.delByPattern(`workspace:${input.workspaceId}:*`);
     await invalidateMemberWorkspaceLists([userId, ...members.map((member) => member.userId)]);
+    emitLive({ k: "workspace.deleted", w: input.workspaceId, by: userId });
 
     return { success: true as const };
   },

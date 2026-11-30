@@ -12,6 +12,8 @@ import {
 import { requireCsrfToken } from "../middleware/csrf";
 import { buildAccessTokenCookie } from "../utils/auth-cookies";
 import { sessionService } from "../services/session.service";
+import { emitPersonalChange } from "../live/personal";
+import { withLiveChanges } from "../live/publish";
 
 export type RequestUser = {
   id: string;
@@ -78,9 +80,20 @@ const t = initTRPC.context<TRPCContext>().create({
   transformer: superjson,
 });
 
+// Live updates (live updates TDD, FR-1): a mutation's change notices are
+// published only if the mutation succeeded, so rolled-back work stays silent.
+const liveChanges = t.middleware(({ type, path, ctx, next }) => {
+  if (type !== "mutation") return next();
+  return withLiveChanges(async () => {
+    const result = await next();
+    if (result.ok && ctx.user) await emitPersonalChange(path, ctx.user.id);
+    return result;
+  }, (result) => result.ok);
+});
+
 export const createTRPCRouter = t.router;
-export const publicProcedure = t.procedure;
-export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
+export const publicProcedure = t.procedure.use(liveChanges);
+export const protectedProcedure = publicProcedure.use(async ({ ctx, next }) => {
   if (!ctx.user) {
     await trackAuthFailure(ctx.requestId, undefined, "missing_or_invalid_auth_credentials");
     throw new TRPCError({

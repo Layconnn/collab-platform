@@ -24,13 +24,14 @@ const SECTIONS: LegalSection[] = [
   {
     id: "where", title: "Where it is stored",
     body: <>
-      <p>Commons runs on services that store data on our behalf:</p>
+      <p>Commons runs on services that store or carry data on our behalf:</p>
       <ul>
         <li><strong>Vercel</strong> hosts the application.</li>
         <li><strong>Neon</strong> (PostgreSQL) holds your account, content and records.</li>
         <li><strong>Upstash</strong> (Redis) holds short-lived data such as rate-limit counters and caches.</li>
         <li><strong>Cloudflare R2</strong> holds files and profile photos in a private bucket.</li>
         <li><strong>Resend</strong> sends email: email-change codes and notices, and the daily digest.</li>
+        <li><strong>Ably</strong> carries live-update signals to open pages. They name what changed by id only (for example &ldquo;a reply in discussion 123&rdquo;), never the content, which your browser then loads from Commons.</li>
         <li><strong>Sentry</strong>, when error reporting is on, receives technical details of errors so we can fix them.</li>
       </ul>
     </>,

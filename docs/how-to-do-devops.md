@@ -87,6 +87,16 @@ Limits (`packages/validators/src/files.ts`): 10 MB per file, 10 files per post, 
 
 Authenticator secrets are stored encrypted (AES-256-GCM) in `User.totpSecret`. The key comes from `TOTP_ENCRYPTION_KEY` (32+ characters) or, when it is unset, is derived from `JWT_SECRET`. Rotating `JWT_SECRET` without `TOTP_ENCRYPTION_KEY` set makes every stored secret unreadable, and people with two-step on could then only sign in with a recovery code. Before rotating `JWT_SECRET`, set `TOTP_ENCRYPTION_KEY` to its current value: the derived key stays the same. Recovery codes are kept only as SHA-256 hashes; sign-in challenges live in Redis (`auth:2fa-challenge:*`, five minutes, five codes).
 
+## Live updates (Ably)
+
+Pages update without a refresh through Ably ([live updates TDD](../apps/web/documentation/projects/2026-11-30-live-updates/TDD.md)). After every successful change the server publishes a notice with ids only (never content) to `ws:<workspaceId>` or `user:<userId>`; browsers subscribe with subscribe-only tokens from `live.token`, scoped to the member's workspaces, and refetch what changed.
+
+- **Setup:** an Ably app with one API key (capabilities Publish and Subscribe, **revocable tokens on**), stored in Vercel as `ABLY_API_KEY` (Production and Preview), plus `LIVE_DRIVER=ably`. Never put the key anywhere else.
+- **Without it:** with `LIVE_DRIVER` unset, nothing is published and pages behave as before live updates. Unsetting it is the back-out.
+- **Local and CI:** `LIVE_DRIVER=local` publishes through Redis pub/sub and serves `/api/live/stream` (404 in any other mode).
+- **Removing a member** revokes their Ably tokens at once (`POST /keys/<keyName>/revokeTokens`), so they stop receiving that workspace's notices.
+- **Free-tier headroom:** about 54K messages a month for a team of five against Ably's 6M; check *Reports* in the Ably dashboard if usage climbs. Publishing failures are logged to Sentry (`area: live`) and never fail the change.
+
 ## Changing an email address
 
 Settings → Your account → Email sends a 6-digit code to the new address through the same Resend sender as the digest (`RESEND_API_KEY`, `DIGEST_FROM`). Codes are kept in Redis as a hash for 15 minutes (`auth:email-change:<userId>`, 5 attempts). While `DIGEST_DELIVERY=allowlist`, codes and the notice to the old address only go to addresses in `DIGEST_ALLOWLIST`, and the page says so; without `RESEND_API_KEY` changing email is switched off. Switching `DIGEST_DELIVERY` to `all` once the sending domain is verified opens it to everyone.

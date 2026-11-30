@@ -3,6 +3,7 @@ import type { Prisma } from "../../app/generated/prisma/client";
 
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
+import { emitLive } from "../live/publish";
 
 // Following and muting discussions (Markdown, reactions, follow and pin PRD,
 // FR-9 to FR-12). Followers hear about new replies; muted members do not.
@@ -59,6 +60,7 @@ export const followService = {
         update: { state: input.status },
       });
     }
+    emitLive({ k: "discussion.followed", w: input.workspaceId, d: input.discussionId, u: userId, by: userId });
     return this.get(userId, input);
   },
 };

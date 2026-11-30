@@ -3,6 +3,8 @@ import type { ActivityKind, ActivitySubjectType, Prisma } from "../../app/genera
 
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
+import { noticeFromActivity } from "../live/fromActivity";
+import { emitLive } from "../live/publish";
 
 // Any client that can write inside the caller's transaction.
 type ActivityWriter = Pick<Prisma.TransactionClient, "activityEvent" | "user">;
@@ -56,6 +58,8 @@ export async function recordActivity(db: ActivityWriter, input: RecordActivityIn
       summary: trimSummary(input.summary),
     },
   });
+  // Published only after the request succeeds (server/live/publish.ts).
+  emitLive(noticeFromActivity(input));
 }
 
 // The display name of a member an event is about, read inside the transaction.

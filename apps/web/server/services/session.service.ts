@@ -4,6 +4,7 @@ import { redis } from "../cache/redis";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { findSessionToken, invalidateSession, invalidateUserSessions, liveSessionIds } from "../middleware/auth";
+import { emitLive } from "../live/publish";
 
 // Sessions and the security log (settings PRD, FR-8 to FR-10). Redis decides
 // whether a session is alive; UserSession rows describe sessions for people,
@@ -29,7 +30,8 @@ export async function recordSecurityEvent(userId: string, kind: SecurityEventKin
       data: { userId, kind, sessionId: details.sessionId ?? null, device: details.client?.device ?? null, country: details.client?.country ?? null },
     }),
     prisma.securityEvent.deleteMany({ where: { userId, createdAt: { lt: new Date(Date.now() - LOG_DAYS * DAY) } } }),
-  ]);
+  ]);  // Settings > Sessions and the security log update in every tab (live updates FR-13).
+  emitLive({ k: "session.changed", u: userId, by: userId });
 }
 
 export async function recordSessionStart(userId: string, sessionId: string, client: Client) {

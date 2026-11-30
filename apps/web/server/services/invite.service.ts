@@ -10,6 +10,7 @@ import { notificationService } from "./notification.service";
 import { requireWorkspaceAction } from "./workspace.access";
 import { assertCanAssignRoleOnAddMember, WORKSPACE_ACTIONS } from "./workspace.permissions";
 import { invalidateMembershipCaches } from "./workspace.service";
+import { emitLive } from "../live/publish";
 
 // Invite links (invite links PRD): managers create, list and revoke them;
 // anyone with a working link can see where it leads and join.
@@ -75,6 +76,7 @@ export const inviteService = {
         select: inviteSelect,
       });
     });
+    emitLive({ k: "invite.changed", w: input.workspaceId, by: userId });
     return { invite: toPublic(invite, now), token, path: `/join/${token}` };
   },
 
@@ -96,6 +98,7 @@ export const inviteService = {
     const invite = await prisma.workspaceInvite.findFirst({ where: { id: input.inviteId, workspaceId: input.workspaceId }, select: { id: true } });
     if (!invite) throw new AppError("NOT_FOUND", "Invite link not found.");
     await prisma.workspaceInvite.updateMany({ where: { id: invite.id, revokedAt: null }, data: { revokedAt: now } });
+    emitLive({ k: "invite.changed", w: input.workspaceId, by: userId });
     return { revoked: true };
   },
 
@@ -158,6 +161,7 @@ export const inviteService = {
     }
     if (result.joined) {
       await invalidateMembershipCaches(result.workspaceId, userId);
+      emitLive({ k: "invite.changed", w: result.workspaceId, by: userId });
       if (result.invite.createdById) {
         const workspace = await prisma.workspace.findUnique({ where: { id: result.workspaceId }, select: { name: true } });
         await notificationService.enqueueInviteAccepted({

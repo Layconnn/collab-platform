@@ -165,6 +165,10 @@ jobs:
         run: pnpm -C apps/web run test:email-change-api
       - name: Workspace settings (real database)
         run: pnpm -C apps/web run test:workspace-settings-api
+      - name: Live updates: publishing (unit)
+        run: pnpm -C apps/web run test:live
+      - name: Live updates: notices and tokens (real database)
+        run: pnpm -C apps/web run test:live-api
 
   frontend-tests:
     name: Frontend tests
