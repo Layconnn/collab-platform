@@ -27,11 +27,11 @@ async function audit(page: Page, path: string) {
 
 test("landing pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
   // Each landing page joins this list as it ships (landing pages PRD, NFR-2).
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const problems: string[] = [];
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    for (const path of ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap"]) {
+    for (const path of ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy"]) {
       for (const violation of await audit(page, path)) {
         problems.push(`${colorScheme} ${path}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
       }

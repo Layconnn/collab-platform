@@ -611,6 +611,8 @@ select:not([multiple]):not([size]) {
 @layer components {
 .glass {
   position: relative;
+  /* Its own stacking context, so the sheen below sits under the content. */
+  isolation: isolate;
   background: var(--lg-fill);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
   backdrop-filter: blur(22px) saturate(170%);
@@ -620,6 +622,7 @@ select:not([multiple]):not([size]) {
 .glass::after {
   content: "";
   position: absolute;
+  z-index: -1;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
