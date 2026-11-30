@@ -25,7 +25,8 @@ async function audit(page: Page, path: string) {
 }
 
 test("signed-in pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
-  test.setTimeout(120_000);
+  // Every signed-in page, light and dark: grows with each new page.
+  test.setTimeout(180_000);
   const id = unique();
 
   await page.goto("/register");

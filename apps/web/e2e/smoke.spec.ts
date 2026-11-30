@@ -24,6 +24,8 @@ test("signed-out visitors are sent to sign in from every signed-in page", async 
 });
 
 test("a new user registers, records a decision from a discussion and signs out", async ({ page }) => {
+  // The longest journey here: it walks most of the product end to end.
+  test.setTimeout(90_000);
   const id = unique();
   const workspaceName = `Smoke ${id}`;
   const discussionTitle = `Which database for ${id}?`;
@@ -94,6 +96,17 @@ test("a new user registers, records a decision from a discussion and signs out",
     const image = page.getByRole("article", { name: /^Comment by / }).getByRole("img", { name: "screen.png" });
     await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1);
+  });
+
+  await test.step("the screenshot counts against the workspace's storage", async () => {
+    // Workspace settings PRD, FR-3 and FR-4.
+    const discussionUrl = page.url();
+    await page.goto(`${new URL(discussionUrl).pathname.split("/discussions/")[0]}/settings`);
+    const largest = page.getByRole("list", { name: "Largest files" });
+    await expect(largest.getByText("screen.png")).toBeVisible();
+    await expect(largest.getByRole("link", { name: discussionTitle })).toHaveAttribute("href", /#comment-/);
+    await expect(page.getByRole("list", { name: "Storage by kind of file" }).getByText("1 file")).toBeVisible();
+    await page.goto(discussionUrl);
   });
 
   await test.step("edit the reply and read its history", async () => {

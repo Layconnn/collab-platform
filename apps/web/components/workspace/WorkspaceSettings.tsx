@@ -100,7 +100,7 @@ export function WorkspaceSettings({ workspaceId, children }: { workspaceId: stri
         {" · "}/{data.slug}
       </p>
       <h1 className="type-canopy-title mt-2 text-[2.35rem] sm:text-[2.875rem]">Settings</h1>
-      <p className="mt-3 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">The workspace&rsquo;s name and address.</p>
+      <p className="mt-3 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">The workspace&rsquo;s name and address, and how much file storage it uses.</p>
     </header>
     <div className="max-w-[48rem]">
       <WorkspaceSection id="general-title" title="General">
