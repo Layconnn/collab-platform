@@ -5,6 +5,7 @@
 - **Always check which branch you're on before committing** (`git branch --show-current` or `git status`).
 - Never commit, push or merge directly to `main` or `dev`. Every change gets its own branch, created from the latest `dev`, and reaches `dev` through a pull request.
 - `dev` is promoted to `main` through a pull request; Vercel deploys `main` to production.
+- Each release adds an entry at the top of `apps/web/components/marketing/changelog.ts` (date, release pull request, title, what shipped in plain words), so the public Changelog page stays true. When a horizon item ships, move it to "live" in `app/(marketing)/roadmap/page.tsx` and in `ROADMAP-commons.md` together.
 - Avoid `git add .` and `git add -A`. Add only the files you touched, by name: `git add apps/web/server/middleware/auth.ts apps/web/server/api/trpc.ts`. Before every commit, read `git status` and `git diff --cached --stat`.
 - Never commit secrets, `.env*` files, database dumps or local snapshots. `.tmp/` is git-ignored for this reason; local snapshots belong there or outside the repository.
 - One concern per branch. If a change depends on an unmerged branch, branch from that branch and say so in the pull request ("Stacked on #N; merge #N first").

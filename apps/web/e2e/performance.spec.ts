@@ -49,7 +49,7 @@ async function scrollThrough(page: Page) {
 }
 
 // Each landing page joins this list as it ships.
-const LANDING = ["/", "/features", "/decisions"];
+const LANDING = ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap"];
 
 test("landing pages animate only transform and opacity, with a cap on glass", async ({ page }) => {
   test.setTimeout(90_000);
