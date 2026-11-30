@@ -351,7 +351,7 @@ export function NotificationDropdown({
               </p>
             ) : null}
             <div className="min-h-0 overflow-y-auto overscroll-contain">
-              {feed.isPending ? <NotificationSkeleton /> : null}
+              {feed.isLoading ? <NotificationSkeleton /> : null}
               {feedAccessDenied ? (
                 <div role="alert" className="px-4 py-8 text-center">
                   <CircleAlert aria-hidden="true" className="mx-auto mb-2 text-danger" size={20} />

@@ -389,12 +389,10 @@ select:not([multiple]):not([size]) {
   from {
     opacity: 0;
     transform: translateY(0.12em);
-    filter: blur(2px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
   }
 }
 
@@ -436,9 +434,8 @@ select:not([multiple]):not([size]) {
   .canopy-zoom:hover {
     transform: scale(1.015);
   }
-  .canopy-live {
-    animation: canopy-live 2.4s ease-in-out infinite;
-  }
+  /* The live dot stays still: nothing in the dashboard animates forever
+     (landing pages and liquid glass PRD, NFR-1). */
   .canopy-grow {
     transform-origin: left;
     animation: canopy-grow 600ms var(--ease-out-soft) 250ms both;
@@ -605,3 +602,106 @@ select:not([multiple]):not([size]) {
   border-radius: 3px;
 }
 .history-removed + .history-added { margin-inline-start: 0.3em; }
+
+/* Liquid glass for the landing pages (landing pages and liquid glass PRD,
+   FR-3). The dashboard keeps its quieter .glass-bar and .glass-float. Solid
+   with prefers-reduced-transparency or without backdrop-filter. */
+:root {
+  --mk-bg: #f4efe3;
+  --mk-ink: #17291f;
+  --mk-muted: #4a5c50;
+  --mk-faint: #5a695f;
+  --mk-coral: #b8493f;
+  --mk-accent: #2e7a52;
+  --mk-line: rgb(23 41 31 / 0.12);
+  --mk-light-1: #9fd3b4;
+  --mk-light-2: #f0b8ae;
+  --lg-fill: linear-gradient(140deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.42) 55%, rgb(255 255 255 / 0.58));
+  --lg-edge: rgb(255 255 255 / 0.85);
+  --lg-highlight: rgb(255 255 255 / 0.95);
+  --lg-sheen: radial-gradient(120% 60% at 15% 0%, rgb(255 255 255 / 0.7), transparent 55%);
+  --lg-shadow: 0 22px 50px -30px rgb(23 41 31 / 0.35);
+  --lg-solid: #fbf8f1;
+}
+
+[data-theme="dark"] {
+  --mk-bg: #0f1e17;
+  --mk-ink: #eee5d2;
+  --mk-muted: #b5c2b8;
+  --mk-faint: #8a9a8f;
+  --mk-coral: #e07a6f;
+  --mk-accent: #9fd3b4;
+  --mk-line: rgb(238 229 210 / 0.14);
+  --mk-light-1: #2f7a55;
+  --mk-light-2: #b4574d;
+  --lg-fill: linear-gradient(140deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.035) 55%, rgb(255 255 255 / 0.07));
+  --lg-edge: rgb(255 255 255 / 0.16);
+  --lg-highlight: rgb(255 255 255 / 0.32);
+  --lg-sheen: radial-gradient(120% 60% at 15% 0%, rgb(255 255 255 / 0.16), transparent 55%);
+  --lg-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.7);
+  --lg-solid: #1c3226;
+}
+
+/* In the components layer so utilities (absolute, rounded-*) win. */
+@layer components {
+.glass {
+  position: relative;
+  background: var(--lg-fill);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid var(--lg-edge);
+  box-shadow: inset 0 1px 0 var(--lg-highlight), var(--lg-shadow);
+}
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--lg-sheen);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--lg-solid); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--lg-solid); }
+  .glass::after { display: none; }
+}
+}
+
+/* Two slow lights behind the landing hero; transform only, and still with
+   reduced motion. */
+.mk-light {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  pointer-events: none;
+  will-change: transform;
+  animation: mk-drift 22s ease-in-out infinite alternate;
+}
+@keyframes mk-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(60px, 40px, 0) scale(1.08); }
+  100% { transform: translate3d(-40px, 80px, 0) scale(0.96); }
+}
+/* The navbar's active pill: it slides (transform and width) and stretches like
+   liquid on the way (the inner layer's scale), in about 240 ms. */
+.mk-pill { transition: transform 240ms cubic-bezier(0.7, 0, 0.2, 1), width 240ms cubic-bezier(0.7, 0, 0.2, 1); }
+.mk-pill-liquid { animation: mk-liquid 240ms cubic-bezier(0.7, 0, 0.2, 1); }
+@keyframes mk-liquid {
+  0% { transform: scale(1, 1); }
+  45% { transform: scale(1.35, 0.86); }
+  100% { transform: scale(1, 1); }
+}
+/* Page content fades in on navigation (180 ms). */
+.mk-page-enter { animation: mk-page-in 180ms ease-out both; }
+@keyframes mk-page-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-light, .mk-pill-liquid, .mk-page-enter { animation: none; }
+  .mk-pill { transition: none; }
+}
+:root[data-motion="reduce"] .mk-light, :root[data-motion="reduce"] .mk-pill-liquid, :root[data-motion="reduce"] .mk-page-enter { animation: none; }
+:root[data-motion="reduce"] .mk-pill { transition: none; }

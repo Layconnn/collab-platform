@@ -11,7 +11,7 @@ test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.0.${Math.floor(Math.random
 test("the landing page invites people to sign up", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "A workspace for conversations worth keeping." })).toBeVisible();
-  await page.getByRole("navigation", { name: "Public navigation" }).getByRole("link", { name: "Get started" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Get started" }).click();
   await expect(page).toHaveURL(/\/register$/);
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
 });
