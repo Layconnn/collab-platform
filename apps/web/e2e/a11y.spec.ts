@@ -53,7 +53,7 @@ test("signed-in pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
 
   const pages = [
     "/workspace", workspace, `${workspace}/discussions`, discussion, `${workspace}/decisions`,
-    `${workspace}/members`, "/search?q=queue", "/saved", "/settings", "/settings/account",
+    `${workspace}/members`, `${workspace}/settings`, "/search?q=queue", "/saved", "/settings", "/settings/account",
     "/settings/account/profile", "/settings/account/password", "/settings/account/data", "/settings/account/email", "/settings/notifications", "/settings/notifications/digest", "/settings/notifications/kinds", "/settings/notifications/workspaces", "/settings/workspaces", "/settings/security", "/settings/security/sessions", "/settings/security/two-step", "/settings/security/log", "/settings/appearance",
   ];
   const problems: string[] = [];

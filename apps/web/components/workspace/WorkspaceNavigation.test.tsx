@@ -19,7 +19,7 @@ describe("WorkspaceNavigation", () => {
     expect(within(primary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Home", "Saved"]);
     expect(within(primary).getByRole("button", { name: "Inbox (sidebar)" })).toBeTruthy();
     const workspace = screen.getByRole("navigation", { name: "Workspace navigation" });
-    expect(within(workspace).getAllByRole("link").map((link) => link.textContent)).toEqual(["Overview", "Discussions", "Decisions", "Members"]);
+    expect(within(workspace).getAllByRole("link").map((link) => link.textContent)).toEqual(["Overview", "Discussions", "Decisions", "Members", "Settings"]);
     expect(within(workspace).getByRole("link", { name: "Decisions" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getAllByText("Platform").length).toBeGreaterThanOrEqual(2);
     const mine = screen.getByRole("navigation", { name: "Your workspaces" });

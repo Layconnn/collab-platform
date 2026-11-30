@@ -336,10 +336,22 @@ test("a teammate without an account joins with an invite link", async ({ page, b
     await expect(page.getByRole("list", { name: "Invite links" }).getByText(/^1 joined/)).toBeVisible();
   });
 
+  await test.step("the owner renames the workspace from its settings", async () => {
+    // Workspace settings PRD, FR-2: the new name shows everywhere at once.
+    await page.getByRole("link", { name: "Settings", exact: true }).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await page.getByRole("textbox", { name: "Name" }).fill(`${workspaceName} HQ`);
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Everyone in the workspace sees the change." })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Your workspaces" }).getByText(`${workspaceName} HQ`)).toBeVisible();
+  });
+
   await test.step("the owner can't leave, and sees who left", async () => {
     await page.goto("/settings/workspaces");
     await expect(page.getByRole("button", { name: `Leave ${workspaceName}` })).toBeDisabled();
-    await page.getByRole("list", { name: "Your workspaces" }).getByRole("link", { name: workspaceName, exact: true }).click();
-    await expect(page.getByRole("list", { name: "Recent activity" }).getByRole("listitem").filter({ hasText: `guest_${id} left the workspace` })).toBeVisible();
+    await page.getByRole("list", { name: "Your workspaces" }).getByRole("link", { name: `${workspaceName} HQ`, exact: true }).click();
+    const activity = page.getByRole("list", { name: "Recent activity" }).getByRole("listitem");
+    await expect(activity.filter({ hasText: `guest_${id} left the workspace` })).toBeVisible();
+    await expect(activity.filter({ hasText: `renamed the workspace to ${workspaceName} HQ` })).toBeVisible();
   });
 });

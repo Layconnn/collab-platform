@@ -163,6 +163,8 @@ jobs:
         run: pnpm -C apps/web run test:account-api
       - name: Changing your email (real database)
         run: pnpm -C apps/web run test:email-change-api
+      - name: Workspace settings (real database)
+        run: pnpm -C apps/web run test:workspace-settings-api
 
   frontend-tests:
     name: Frontend tests
