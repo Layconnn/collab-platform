@@ -213,6 +213,8 @@ export function NotificationDropdown({
     : unread.isError
       ? "Notifications, unread count unavailable"
       : `Notifications, ${unreadLabel} unread`;
+  // The sidebar trigger shows "Inbox", so its name starts with it (WCAG 2.5.3).
+  const sidebarLabel = accessibleLabel.replace(/^Notifications/, "Inbox");
   const items = feedAccessDenied ? [] : feed.data?.pages.flatMap((page) => page.items) ?? [];
 
   useEffect(() => {
@@ -248,8 +250,8 @@ export function NotificationDropdown({
         {variant === "sidebar" ? (
           <button
             type="button"
-            aria-label={accessibleLabel}
-            title={collapsed ? accessibleLabel : undefined}
+            aria-label={sidebarLabel}
+            title={collapsed ? sidebarLabel : undefined}
             className={`flex min-h-[34px] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.8125rem] text-sidebar-text transition-colors duration-150 ease-out hover:bg-sidebar-hover hover:text-sidebar-text-strong focus-visible:outline-2 focus-visible:outline-sidebar-live ${collapsed ? "justify-center" : ""} ${open ? "bg-sidebar-hover text-sidebar-text-strong" : ""}`}
           >
             <AppIcon name="inbox" />

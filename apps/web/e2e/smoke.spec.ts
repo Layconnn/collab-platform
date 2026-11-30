@@ -199,7 +199,7 @@ test("a new user registers, records a decision from a discussion and signs out",
   });
 
   await test.step("sign out", async () => {
-    await page.getByLabel(/^Account menu for /).click();
+    await page.locator("summary", { hasText: "account menu" }).click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/workspace");
@@ -259,7 +259,7 @@ test("two-step sign-in asks for a code after the password", async ({ page }) => 
   });
 
   await test.step("sign out and back in with a recovery code", async () => {
-    await page.getByLabel(/^Account menu for /).click();
+    await page.locator("summary", { hasText: "account menu" }).click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.getByLabel("Email").fill(email);
