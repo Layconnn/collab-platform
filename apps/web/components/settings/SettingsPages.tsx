@@ -7,6 +7,7 @@ import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { EmailSettings } from "@/components/settings/EmailSettings";
 import { DigestTimeSettings, hourLabel, KINDS } from "@/components/settings/NotificationPreferences";
 import { cacheAppearance } from "@/components/settings/PreferencesSync";
+import { YourWorkspaces } from "@/components/settings/YourWorkspaces";
 import { SettingsGroup, SettingsHeader, SettingsRow } from "@/components/settings/SettingsFrame";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { Button } from "@/components/ui/Button";
@@ -32,15 +33,19 @@ export function SettingsWelcome() {
 export function AccountSettings() {
   const { user } = useAuth();
   return <div className="min-w-0 max-w-[48rem]">
-    <SettingsHeader title="Your account" intro="Your details as your teammates see them, and the password you sign in with." />
+    <SettingsHeader title="Your account" intro="Your details as your teammates see them, the password you sign in with, and your data." />
     <SettingsGroup label="Account information">
       <SettingsRow label="Name" description="Shown on your discussions, replies and decisions." value={user?.name?.trim() || "Not set"} href="/settings/account/profile" />
       <SettingsRow label="Username" description="How teammates add and mention you." value={user ? `@${user.username}` : ""} href="/settings/account/profile" />
-      <SettingsRow label="Email" description="Where the daily digest goes. Only you can see it." value={user?.email ?? ""} />
+      <SettingsRow label="Email" description="Where the daily digest goes and what you sign in with. Only you can see it." value={user?.email ?? ""} href="/settings/account/email" />
     </SettingsGroup>
     <SettingsGroup label="Security">
       <SettingsRow label="Change your password" description="Your other devices are signed out when it changes." href="/settings/account/password" />
       <SettingsRow label="Sessions and security log" description="Where you're signed in, and what happened to your account." href="/settings/security" />
+    </SettingsGroup>
+    <SettingsGroup label="Your data">
+      <SettingsRow label="Download your data" description="Everything you've put into Commons, as one file." href="/settings/account/data" />
+      <SettingsRow label="Close your account" description="Signs you out everywhere; you have 30 days to change your mind." href="/settings/account/data" />
     </SettingsGroup>
   </div>;
 }
@@ -222,7 +227,7 @@ export function WorkspacesSettings() {
     : startPage === "default" && !defaultId && data ? "Choose a default workspace, or Commons opens on Home." : null;
 
   return <div className="min-w-0 max-w-[48rem]">
-    <SettingsHeader title="Workspaces" intro="Where Commons opens when you sign in, and the workspace that's yours by default." />
+    <SettingsHeader title="Workspaces" intro="Where Commons opens when you sign in, your default workspace, and the workspaces you're in." />
     {data ? <>
       <ChoiceGroup legend="Open Commons on" choices={START_PAGES} value={startPage} onChange={(next) => save.mutate({ startPage: next })} />
       <section aria-labelledby={`${id}-title`} className="mt-7">
@@ -237,6 +242,7 @@ export function WorkspacesSettings() {
           <p className="mt-1.5 text-xs text-text-muted">Opens when you choose “Your default workspace” above.</p>
         </div>
       </section>
+      <YourWorkspaces titleId={`${id}-yours`} />
     </> : preferences.error
       ? <div className="mt-7"><ErrorState title="Could not load your settings" description="Please try again in a moment." onRetry={() => void preferences.refetch()} retrying={preferences.isFetching} /></div>
       : <div className="mt-7"><LoadingState label="Loading your settings…" /></div>}

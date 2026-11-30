@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // PreToolUse guard for Edit/Write. In-flight project plans are author-owned:
-// changing a PRD, TDD or PLAN under apps/web/documentation/projects/ needs the
+// changing a PRD, FRD, TDD or PLAN under apps/web/documentation/projects/ needs the
 // author's approval, so an agent surfaces divergence instead of rewriting the
 // plan to match the code.
 import { readFileSync } from "node:fs";
@@ -16,7 +16,7 @@ try {
 const file = String(input?.tool_input?.file_path ?? "").replaceAll("\\", "/");
 const name = basename(file);
 const isProjectPlan =
-  file.includes("/documentation/projects/") && /^(.*-)?(PRD|TDD|PLAN)\.md$/.test(name);
+  file.includes("/documentation/projects/") && /^(.*-)?(PRD|FRD|TDD|PLAN)\.md$/.test(name);
 
 if (isProjectPlan) {
   process.stdout.write(

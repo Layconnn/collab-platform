@@ -14,7 +14,8 @@ type Violation = { id: string; impact: string | null; help: string; nodes: Array
 async function audit(page: Page, path: string) {
   await page.goto(path);
   await expect(page.getByRole("main")).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  // Landing pages keep a connection open, so network idle may never come.
+  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => undefined);
   await page.addScriptTag({ path: axeSource });
   const violations = await page.evaluate(async () => {
     const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
@@ -24,8 +25,24 @@ async function audit(page: Page, path: string) {
   return violations;
 }
 
-test("signed-in pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
+test("landing pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
+  // Each landing page joins this list as it ships (landing pages PRD, NFR-2).
   test.setTimeout(120_000);
+  const problems: string[] = [];
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const path of ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap"]) {
+      for (const violation of await audit(page, path)) {
+        problems.push(`${colorScheme} ${path}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
+      }
+    }
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
+test("signed-in pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
+  // Every signed-in page, light and dark: grows with each new page.
+  test.setTimeout(180_000);
   const id = unique();
 
   await page.goto("/register");
@@ -53,8 +70,8 @@ test("signed-in pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
 
   const pages = [
     "/workspace", workspace, `${workspace}/discussions`, discussion, `${workspace}/decisions`,
-    `${workspace}/members`, "/search?q=queue", "/saved", "/settings", "/settings/account",
-    "/settings/account/profile", "/settings/account/password", "/settings/notifications", "/settings/notifications/digest", "/settings/notifications/kinds", "/settings/notifications/workspaces", "/settings/workspaces", "/settings/security", "/settings/security/sessions", "/settings/security/two-step", "/settings/security/log", "/settings/appearance",
+    `${workspace}/members`, `${workspace}/settings`, "/search?q=queue", "/saved", "/settings", "/settings/account",
+    "/settings/account/profile", "/settings/account/password", "/settings/account/data", "/settings/account/email", "/settings/notifications", "/settings/notifications/digest", "/settings/notifications/kinds", "/settings/notifications/workspaces", "/settings/workspaces", "/settings/security", "/settings/security/sessions", "/settings/security/two-step", "/settings/security/log", "/settings/appearance",
   ];
   const problems: string[] = [];
   for (const colorScheme of ["light", "dark"] as const) {

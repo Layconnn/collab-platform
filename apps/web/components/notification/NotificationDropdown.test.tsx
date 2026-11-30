@@ -182,7 +182,7 @@ describe("NotificationDropdown", () => {
   });
 
   it("uses contextual rows while the feed is loading", async () => {
-    setFeed([], { data: undefined, isPending: true });
+    setFeed([], { data: undefined, isPending: true, isLoading: true });
     renderDropdown();
     await userEvent
       .setup()

@@ -10,6 +10,7 @@ import type {
   RemoveWorkspaceMemberInput,
   ResolveWorkspaceMemberCandidateInput,
   SearchMentionMembersInput,
+  LeaveWorkspaceInput,
   TransferWorkspaceOwnershipInput,
   UpdateWorkspaceInput,
   UpdateWorkspaceMemberRoleInput,
@@ -109,12 +110,18 @@ async function enforceOwnerInvariant(workspaceId: string, dbClient: typeof prism
   }
 }
 
-async function invalidateWorkspaceCache(workspaceId: string): Promise<void> {
+export async function invalidateWorkspaceCache(workspaceId: string): Promise<void> {
   await redisCache.del(workspaceByIdCacheKey(workspaceId));
   await redisCache.delByPattern(`workspace:${workspaceId}:members:*`);
 }
 
-async function invalidateUserWorkspaceLists(userId: string): Promise<void> {
+// Every member's cached workspace list, after a rename or a deletion
+// (workspace settings PRD, FR-2 and FR-7).
+export async function invalidateMemberWorkspaceLists(userIds: string[]): Promise<void> {
+  for (const userId of new Set(userIds)) await invalidateUserWorkspaceLists(userId);
+}
+
+export async function invalidateUserWorkspaceLists(userId: string): Promise<void> {
   await redisCache.delByPattern(`user:${userId}:workspaces:*`);
 }
 
@@ -263,6 +270,7 @@ export const workspaceService = {
 
     try {
       const updated = await prisma.$transaction(async (tx) => {
+        const before = await tx.workspace.findUnique({ where: { id: input.workspaceId }, select: { name: true, slug: true } });
         const changed = await tx.workspace.update({
           where: { id: input.workspaceId },
           data: {
@@ -284,13 +292,15 @@ export const workspaceService = {
           kind: "WORKSPACE_UPDATED",
           subjectType: "WORKSPACE",
           subjectId: changed.id,
-          summary: { name: changed.name, slug: changed.slug },
+          summary: { name: changed.name, slug: changed.slug, previousName: before?.name ?? null, previousSlug: before?.slug ?? null },
         });
         return changed;
       });
 
+      // The new name shows in every member's sidebar and switcher.
+      const members = await prisma.workspaceMember.findMany({ where: { workspaceId: input.workspaceId }, select: { userId: true } });
       await invalidateWorkspaceCache(input.workspaceId);
-      await invalidateUserWorkspaceLists(userId);
+      await invalidateMemberWorkspaceLists([userId, ...members.map((member) => member.userId)]);
 
       return updated;
     } catch (error) {
@@ -304,8 +314,18 @@ export const workspaceService = {
     }
   },
 
+  // Workspace settings PRD, FR-6 and FR-7: owner only, after typing the
+  // name. Discussions, decisions and files go with it (files leave storage
+  // through the daily clean-up queue), and it disappears for every member.
   async remove(userId: string, input: DeleteWorkspaceInput, context: RequestContext) {
     await requireRoleForAction(input.workspaceId, userId, WORKSPACE_ACTIONS.TRANSFER_OWNERSHIP, context.requestId);
+
+    const workspace = await prisma.workspace.findUnique({ where: { id: input.workspaceId }, select: { name: true } });
+    if (!workspace) throw new AppError("NOT_FOUND", "Workspace not found.");
+    if (input.confirmName.trim() !== workspace.name) {
+      throw new AppError("BAD_REQUEST", "Type the workspace's name exactly to delete it.");
+    }
+    const members = await prisma.workspaceMember.findMany({ where: { workspaceId: input.workspaceId }, select: { userId: true } });
 
     try {
       await prisma.workspace.delete({
@@ -319,7 +339,8 @@ export const workspaceService = {
     }
 
     await invalidateWorkspaceCache(input.workspaceId);
-    await invalidateUserWorkspaceLists(userId);
+    await redisCache.delByPattern(`workspace:${input.workspaceId}:*`);
+    await invalidateMemberWorkspaceLists([userId, ...members.map((member) => member.userId)]);
 
     return { success: true as const };
   },
@@ -619,6 +640,56 @@ export const workspaceService = {
     return { success: true as const };
   },
 
+  // Settings PRD, FR-14. A member or admin leaves on their own; an owner
+  // transfers ownership first. Recorded as a removal the person made of
+  // themselves, so the activity feed reads "left the workspace".
+  async leave(userId: string, input: LeaveWorkspaceInput, context: RequestContext) {
+    const role = await getMembershipRole(input.workspaceId, userId);
+    if (!role) {
+      throw new AppError("NOT_FOUND", "Workspace not found.");
+    }
+    if (role === "OWNER") {
+      throw new AppError("CONFLICT", "Transfer ownership before leaving this workspace.");
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const label = await memberLabel(tx, userId);
+      const { count } = await tx.workspaceMember.deleteMany({ where: { workspaceId: input.workspaceId, userId, role: { not: "OWNER" } } });
+      if (count !== 1) {
+        throw new AppError("NOT_FOUND", "Workspace not found.");
+      }
+      // Open review requests leave with the member (decision reviews, FR-7).
+      await withdrawReviewsForMember(tx, input.workspaceId, userId, { userId, label });
+      await recordActivity(tx, {
+        workspaceId: input.workspaceId,
+        actorUserId: userId,
+        kind: "MEMBER_REMOVED",
+        subjectType: "MEMBER",
+        subjectId: userId,
+        summary: { member: label, previousRole: role, left: true },
+      });
+      // Commons no longer opens on a workspace you've left.
+      await tx.userPreference.updateMany({ where: { userId, defaultWorkspaceId: input.workspaceId }, data: { defaultWorkspaceId: null } });
+      await tx.userPreference.updateMany({ where: { userId, lastWorkspaceId: input.workspaceId }, data: { lastWorkspaceId: null } });
+    });
+
+    await invalidateWorkspaceCache(input.workspaceId);
+    await invalidateMembershipCaches(input.workspaceId, userId);
+    await invalidateUserWorkspaceLists(userId);
+    await recordWorkspacePermissionAudit({
+      operation: "leave",
+      requestId: context.requestId,
+      actorUserId: userId,
+      workspaceId: input.workspaceId,
+      targetUserId: userId,
+      oldRole: role,
+      newRole: null,
+      timestamp: new Date().toISOString(),
+    });
+
+    return { success: true as const };
+  },
+
   async transferOwnership(actorUserId: string, input: TransferWorkspaceOwnershipInput, context: RequestContext) {
     const actor = await requireRoleForAction(
       input.workspaceId,
@@ -638,6 +709,12 @@ export const workspaceService = {
     const targetRole = await getMembershipRole(input.workspaceId, input.newOwnerUserId);
     if (!targetRole) {
       throw new AppError("NOT_FOUND", "Target member not found in workspace.");
+    }
+
+    // An account waiting to be erased can't take a workspace on (settings PRD, FR-19).
+    const newOwner = await prisma.user.findUnique({ where: { id: input.newOwnerUserId }, select: { closedAt: true } });
+    if (newOwner?.closedAt) {
+      throw new AppError("CONFLICT", "That member has closed their account.");
     }
 
     await prisma.$transaction(async (tx) => {

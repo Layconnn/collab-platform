@@ -60,6 +60,7 @@ export function WorkspaceNavigation({
     { label: "Discussions", href: `/workspace/${workspaceId}/discussions`, icon: "discussions", active: pathname.startsWith(`/workspace/${workspaceId}/discussions`) },
     { label: "Decisions", href: `/workspace/${workspaceId}/decisions`, icon: "decisions", active: pathname.startsWith(`/workspace/${workspaceId}/decisions`) },
     { label: "Members", href: `/workspace/${workspaceId}/members`, icon: "members", active: pathname.startsWith(`/workspace/${workspaceId}/members`) },
+    { label: "Settings", href: `/workspace/${workspaceId}/settings`, icon: "settings", active: pathname.startsWith(`/workspace/${workspaceId}/settings`) },
   ] : [];
 
   return (

@@ -15,4 +15,4 @@ Every pull request starts from a GitHub issue. Use this before writing code for 
 5. **Create the branch** from the latest `dev`: `git switch dev && git pull --ff-only && git switch -c <N>-<short-slug>`.
 6. Report the issue URL and the branch name.
 
-For a planned project, `/prd` creates one issue per pull request in its delivery plan; start each from its existing issue at step 4.
+For a planned project, `/tdd` creates one issue per pull request in its delivery plan; start each from its existing issue at step 4.
