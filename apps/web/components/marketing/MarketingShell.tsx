@@ -31,9 +31,11 @@ const isActive = (pathname: string, href: string) => pathname === href || pathna
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 function Brand() {
-  return <Link href="/" aria-label="Commons home" className="flex items-center gap-2.5 rounded-md text-[15px] font-semibold text-[var(--mk-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring">
+  // Named by its visible text plus a hidden "home", so voice control can say
+  // "Commons" (WCAG 2.5.3).
+  return <Link href="/" className="flex items-center gap-2.5 rounded-md text-[15px] font-semibold text-[var(--mk-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring">
     <span aria-hidden="true" className="grid size-8 place-items-center rounded-[9px] bg-[var(--mk-ink)] text-sm font-bold text-[var(--mk-bg)]">C</span>
-    Commons
+    Commons<span className="sr-only"> home</span>
   </Link>;
 }
 

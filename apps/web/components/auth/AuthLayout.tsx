@@ -31,12 +31,11 @@ export function AuthLayout({
         <Link
           href="/"
           className="inline-flex w-fit items-center gap-2.5 rounded-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring"
-          aria-label="Commons home"
         >
-          <span className="grid size-8 place-items-center rounded-md bg-brand-accent text-sm font-bold text-on-brand-accent">
+          <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-brand-accent text-sm font-bold text-on-brand-accent">
             C
           </span>
-          <span className="text-base font-semibold">Commons</span>
+          <span className="text-base font-semibold">Commons<span className="sr-only"> home</span></span>
         </Link>
         <div
           className={`mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center ${registering ? "py-10 sm:py-12 lg:py-5" : "py-12 sm:py-16 lg:py-10"}`}

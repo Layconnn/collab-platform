@@ -58,8 +58,9 @@ export function WorkspaceSwitcher({
     <details ref={detailsRef} className="group relative">
       <summary
         ref={summaryRef}
-        // Starts with the visible text, so voice control can say it (WCAG 2.5.3).
-        aria-label={`${label} workspace. Switch workspace`}
+        // Named by its visible text, so voice control can say it (WCAG 2.5.3);
+        // collapsed, nothing is visible, so it needs a label.
+        aria-label={collapsed ? `${label}, switch workspace` : undefined}
         title={collapsed ? label : undefined}
         className={`flex min-h-12 w-full cursor-pointer list-none items-center gap-2.5 rounded-[10px] bg-sidebar-hover text-left text-sidebar-text-strong outline-none transition-colors duration-150 ease-out hover:bg-sidebar-active focus-visible:ring-2 focus-visible:ring-sidebar-live ${collapsed ? "justify-center px-1" : "px-2"}`}
       >
@@ -69,8 +70,9 @@ export function WorkspaceSwitcher({
         {!collapsed ? (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold leading-5 text-sidebar-text-strong">{label}</span>
+              <span className="block truncate text-sm font-semibold leading-5 text-sidebar-text-strong">{label}</span>{" "}
               <span className="block font-mono text-[10px] uppercase leading-4 tracking-[0.08em] text-sidebar-muted">Workspace</span>
+              <span className="sr-only">, switch workspace</span>
             </span>
             <AppIcon name="chevron" className="size-4 shrink-0 text-sidebar-muted transition-transform group-open:rotate-180" />
           </>

@@ -24,17 +24,19 @@ export function AccountMenu({
     <details ref={detailsRef} className="group relative">
       <summary
         ref={summaryRef}
-        // Starts with the visible name and username (WCAG 2.5.3).
-        aria-label={`${label} ${user.username}, account menu`}
+        // Named by its visible name and username (WCAG 2.5.3); collapsed,
+        // only the avatar shows, so it needs a label.
+        aria-label={collapsed ? `${label}, account menu` : undefined}
         title={collapsed ? label : undefined}
         className={`flex min-h-12 w-full cursor-pointer list-none items-center gap-2.5 rounded-[10px] bg-sidebar-field px-2 text-left transition-colors duration-150 ease-out hover:bg-sidebar-hover focus-visible:ring-2 focus-visible:ring-sidebar-live ${collapsed ? "justify-center" : ""}`}
       >
-        <UserAvatar name={identity.avatarName} photo={identity.photo} className="size-8 !bg-sidebar-live !text-brand-primary" />
+        <span aria-hidden="true" className="contents"><UserAvatar name={identity.avatarName} photo={identity.photo} className="size-8 !bg-sidebar-live !text-brand-primary" /></span>
         {!collapsed ? (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.8125rem] font-medium text-sidebar-text-strong">{label}</span>
+              <span className="block truncate text-[0.8125rem] font-medium text-sidebar-text-strong">{label}</span>{" "}
               <span className="block truncate text-xs text-sidebar-muted">{user.username}</span>
+              <span className="sr-only">, account menu</span>
             </span>
             <AppIcon name="chevron" className="size-4 shrink-0 text-sidebar-muted transition-transform group-open:rotate-180" />
           </>
