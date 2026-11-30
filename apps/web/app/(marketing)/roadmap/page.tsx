@@ -18,7 +18,7 @@ const HORIZONS: Horizon[] = [
   {
     id: "H1", name: "Foundations and daily use", status: "Now", goal: "Make Commons findable and usable every day.",
     live: ["Search and Ctrl K", "Event log and activity", "The new Home", "Markdown, reactions, follow and pin", "Decision reviews", "Daily digest email", "File uploads", "Invite links", "Edit history", "Settings", "Dashboard redesign"],
-    items: ["Landing pages"],
+    items: ["Landing pages", "Live updates"],
     gate: "A test team of 3 to 5 people uses Commons daily for a week without moving threads back to chat.",
   },
   {
@@ -28,7 +28,7 @@ const HORIZONS: Horizon[] = [
   },
   {
     id: "H3", name: "Real time", status: "Later", goal: "Quick talk without another chat tool.",
-    items: ["Channels", "Direct messages", "Live updates", "Presence", "Polls", "Reminders", "Slash commands", "Installable app"],
+    items: ["Channels", "Direct messages", "Presence", "Polls", "Reminders", "Slash commands", "Installable app"],
     gate: "Quick talk happens in Commons instead of a separate chat tool.",
   },
   {
