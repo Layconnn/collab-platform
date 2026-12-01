@@ -234,6 +234,8 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/my_platform_e2e
+      # Live updates over Redis pub/sub, for the two-session tests (e2e/live.spec.ts).
+      LIVE_DRIVER: local
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
