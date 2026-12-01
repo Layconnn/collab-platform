@@ -29,12 +29,14 @@ flowchart TB
     PERM["Permission matrix<br/>workspace.permissions.ts"]
     CONS["/api/queues/notifications<br/>queue consumer"]
     HEALTH["/api/health/notifications<br/>backlog: pending, oldest age"]
+    LIVE["Live updates<br/>notices published after a mutation succeeds<br/>live.token: subscribe-only, member's channels"]
   end
 
   RD[("Redis · Upstash<br/>sessions · rate limits · cache · security metrics")]
   PG[("PostgreSQL · Neon<br/>Prisma 7")]
   VQ[["Vercel Queues<br/>topic notification-delivery"]]
   SEN["Sentry (optional)"]
+  ABLY[["Ably · MAU free tier<br/>channels ws:id and user:id · ids only, never content"]]
   CI["GitHub Actions CI<br/>lint · types · schema drift · tests · build · audit"]
   MIG["GitHub Actions: migrate production<br/>approval required"]
   NH["GitHub Actions: notification health<br/>every 15 min, fails if delayed"]
@@ -54,6 +56,10 @@ flowchart TB
   CONS -.->|"mark job settled"| RD
   HEALTH --> RD
   NH -.->|"GET every 15 min"| HEALTH
+  SVC -->|"emitLive / recordActivity"| LIVE
+  LIVE -->|"REST batch publish, clientType=server"| ABLY
+  ABLY -->|"WebSocket, @ably/pubsub-device"| UI
+  UI -->|"refetch only affected queries"| TRPC
 ```
 
 Locally, BullMQ on Redis replaces Vercel Queues and the notification worker runs inside the dev server (`RUN_WORKER_IN_API=1`); see [Notification delivery](../../../docs/DEVELOPMENT.md#notification-delivery).
@@ -77,6 +83,7 @@ These names are the subdomains used in pull request titles (`Commons: <Subdomain
 | Home | The first screen after sign-in: what needs the user across workspaces (providers for mentions, replies, proposals waiting and own proposals), each workspace's pulse and the decisions made this week | `server/services/home.service.ts`, `server/api/routers/home.router.ts` |
 | Marketing Site | The public landing, sign-in and registration pages | `app/page.tsx`, `components/marketing/*` |
 | Design System | Theme tokens, light/dark/system modes, shared UI states | `styles/globals.css`, `lib/ui-system.ts`, `components/theme/*`, `components/common/*` |
+| Live Updates | Every open page shows teammates' changes without a refresh: id-only notices published after each successful change (Ably in production, Redis pub/sub locally), membership-scoped subscribe-only tokens, rules that refresh only affected queries, no-jump lists, in-place gone states | `server/live/*`, `packages/validators/src/live.ts`, `lib/live/*`, `components/live/*`, `app/api/live/stream/route.ts` |
 
 Cross-cutting concerns used by every subdomain: `server/errors/app-error.ts` (domain errors and the tRPC wrapper), `server/middleware/rateLimit.ts`, `server/observability/*` (security events and Sentry) and `server/cache/redis.ts`.
 

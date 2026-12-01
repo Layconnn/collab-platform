@@ -58,4 +58,26 @@ export const createUploadInputSchema = z.object({
 });
 export type CreateUploadInput = z.infer<typeof createUploadInputSchema>;
 
+// Workspace settings PRD, FR-3 to FR-5: storage use per workspace.
+export const storageUsageInputSchema = z.object({ workspaceId: z.string().trim().min(1) });
+
+export const STORAGE_KINDS = [
+  { kind: "images", label: "Images" },
+  { kind: "pdfs", label: "PDFs" },
+  { kind: "documents", label: "Documents and spreadsheets" },
+  { kind: "other", label: "Other files" },
+] as const;
+export type StorageKind = (typeof STORAGE_KINDS)[number]["kind"];
+
+export function storageKind(contentType: string): StorageKind {
+  if (isImageType(contentType)) return "images";
+  if (contentType === "application/pdf") return "pdfs";
+  const known = Object.values(ALLOWED_FILE_TYPES).find((type) => type.contentType === contentType);
+  return known && ["Document", "Spreadsheet", "Presentation", "Text"].includes(known.kind) ? "documents" : "other";
+}
+
+// Shown on the settings page and in the upload error once a workspace has
+// used this much of its limit (FR-5).
+export const STORAGE_WARNING_SHARE = 0.8;
+
 export const attachmentIdsSchema = z.array(z.string().trim().min(1)).max(FILE_LIMITS.maxFilesPerPost);

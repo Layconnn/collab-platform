@@ -4,6 +4,7 @@ import { Prisma } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { activityActorLabel } from "./activity.service";
+import { emitLive } from "../live/publish";
 
 // Reactions on discussions and replies (Markdown, reactions, follow and pin
 // PRD, FR-6 to FR-8). Members react for themselves; everyone in the workspace
@@ -73,7 +74,7 @@ export const reactionService = {
     // The subject must belong to the workspace named in the request.
     const subject = input.discussionId
       ? await prisma.discussion.findFirst({ where: { id: input.discussionId, workspaceId: input.workspaceId }, select: { id: true } })
-      : await prisma.comment.findFirst({ where: { id: input.commentId, workspaceId: input.workspaceId }, select: { id: true } });
+      : await prisma.comment.findFirst({ where: { id: input.commentId, workspaceId: input.workspaceId }, select: { id: true, discussionId: true } });
     if (!subject) throw new AppError("NOT_FOUND", input.discussionId ? "Discussion not found." : "Reply not found.");
     const target = input.discussionId ? { discussionId: input.discussionId } : { commentId: input.commentId };
 
@@ -88,6 +89,9 @@ export const reactionService = {
       await prisma.reaction.deleteMany({ where: { workspaceId: input.workspaceId, userId, emoji: input.emoji, ...target } });
     }
     const rows = await prisma.reaction.findMany({ where: { workspaceId: input.workspaceId, ...target }, select: rowSelect, orderBy: { createdAt: "asc" } });
+    emitLive(input.discussionId
+      ? { k: "discussion.reacted", w: input.workspaceId, d: input.discussionId, by: userId }
+      : { k: "comment.reacted", w: input.workspaceId, c: input.commentId, ...("discussionId" in subject && typeof subject.discussionId === "string" ? { d: subject.discussionId } : {}), by: userId });
     return { ...target, reactions: summarize(rows, userId) };
   },
 };

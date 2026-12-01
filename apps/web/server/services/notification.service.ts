@@ -17,6 +17,7 @@ import { discussionFollowerIds } from "./follow.service";
 import { extractMentions, normalizeUsername } from "../utils/mentions";
 import { toPaginatedResult, type PaginatedResult } from "../../src/common/utils/pagination";
 import { applyNotificationPreferences } from "./notification.preferences";
+import { emitLive } from "../live/publish";
 
 type RequestContext = {
   requestId: string;
@@ -546,6 +547,7 @@ export const notificationService = {
       timestamp: new Date().toISOString(),
     });
 
+    emitLive({ k: "notification.read", u: userId, by: userId });
     return { success: true as const };
   },
 
@@ -587,6 +589,7 @@ export const notificationService = {
       timestamp: new Date().toISOString(),
     });
 
+    emitLive({ k: "notification.read", u: userId, by: userId });
     return { updatedCount: updated.count };
   },
 };

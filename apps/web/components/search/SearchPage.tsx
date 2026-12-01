@@ -10,6 +10,7 @@ import { timeAgo } from "@/components/activity/RecentActivity";
 import { DecisionStatus } from "@/components/decision/decisionUI";
 import { useAuth } from "@/hooks/useAuth";
 import { useSearch, type SearchFilters } from "@/hooks/useSearch";
+import { useStableOrder } from "@/lib/live/useLiveThread";
 import { useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { FileCount } from "@/components/files/FileCount";
 import { Search } from "lucide-react";
@@ -108,7 +109,8 @@ export function SearchPage() {
   const workspaces = useWorkspaceSwitcherList(Boolean(user));
   const workspaceOptions = workspaces.data?.pages.flatMap((page) => page.items) ?? [];
   const search = useSearch(filters);
-  const items: SearchResultItem[] = search.data?.pages.flatMap((page) => page.items) ?? [];
+  // Live updates change results in place without reshuffling them (FR-12).
+  const items: SearchResultItem[] = useStableOrder(search.data?.pages.flatMap((page) => page.items) ?? [], (item) => `${item.type}:${item.id}`, JSON.stringify(filters));
 
   const update = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString());

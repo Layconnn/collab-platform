@@ -13,6 +13,7 @@ import { MarkdownField } from "@/components/common/MarkdownField";
 import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
 import { Button } from "@/components/ui/Button";
+import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/live/drafts";
 
 export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, active = true, onCancel, onCreated, floating = false }: {
   discussionId: string;
@@ -31,6 +32,16 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
     shouldFocusError: true,
   });
   const { create } = useCommentActions(discussionId, workspaceId);
+
+  // The unsent draft survives a reload, or a live update that deletes the
+  // discussion or removes access (live updates FR-16).
+  const storageKey = draftKey(discussionId, parentCommentId);
+  const body = form.watch("body");
+  useEffect(() => {
+    const saved = readDraft(storageKey);
+    if (saved && !form.getValues("body")) form.setValue("body", saved, { shouldDirty: true });
+  }, [form, storageKey]);
+  useEffect(() => { writeDraft(storageKey, body); }, [storageKey, body]);
   const submittingRef = useRef(false);
   // One key per draft: a retry of the same content replays instead of duplicating.
   const submissionRef = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -72,6 +83,7 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
         }
         await create.mutateAsync({ ...values, idempotencyKey: submissionRef.current.key });
         submissionRef.current = null;
+        clearDraft(storageKey);
         form.reset({ discussionId, parentCommentId, body: "", attachmentIds: [] });
         uploader.reset();
         setPosted(true);

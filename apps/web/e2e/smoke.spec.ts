@@ -10,10 +10,26 @@ test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.0.${Math.floor(Math.random
 
 test("the landing page invites people to sign up", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "A workspace for conversations worth keeping." })).toBeVisible();
-  await page.getByRole("navigation", { name: "Public navigation" }).getByRole("link", { name: "Get started" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Where your team’s reasoning lives." })).toBeVisible();
+  await page.getByRole("banner").getByRole("link", { name: "Get started" }).click();
   await expect(page).toHaveURL(/\/register$/);
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
+});
+
+test("the navbar pill sits under the current landing page", async ({ page }) => {
+  for (const [path, name] of [["/features", "Product"], ["/decisions", "Decisions"]] as const) {
+    await page.goto(path);
+    const link = page.getByRole("navigation", { name: "Site" }).getByRole("link", { name });
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(async () => {
+      const [pill, target] = await Promise.all([page.getByTestId("nav-pill").boundingBox(), link.boundingBox()]);
+      expect(Math.abs((pill?.x ?? 0) - (target?.x ?? -99))).toBeLessThan(2);
+      expect(Math.abs((pill?.width ?? 0) - (target?.width ?? -99))).toBeLessThan(2);
+    }).toPass({ timeout: 5000 });
+  }
+  await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Product" }).click();
+  await expect(page).toHaveURL(/\/features$/);
+  await expect(page.getByRole("heading", { level: 1, name: /Everything a team needs/ })).toBeVisible();
 });
 
 test("signed-out visitors are sent to sign in from every signed-in page", async ({ page }) => {
@@ -24,6 +40,8 @@ test("signed-out visitors are sent to sign in from every signed-in page", async 
 });
 
 test("a new user registers, records a decision from a discussion and signs out", async ({ page }) => {
+  // The longest journey here: it walks most of the product end to end.
+  test.setTimeout(90_000);
   const id = unique();
   const workspaceName = `Smoke ${id}`;
   const discussionTitle = `Which database for ${id}?`;
@@ -94,6 +112,17 @@ test("a new user registers, records a decision from a discussion and signs out",
     const image = page.getByRole("article", { name: /^Comment by / }).getByRole("img", { name: "screen.png" });
     await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1);
+  });
+
+  await test.step("the screenshot counts against the workspace's storage", async () => {
+    // Workspace settings PRD, FR-3 and FR-4.
+    const discussionUrl = page.url();
+    await page.goto(`${new URL(discussionUrl).pathname.split("/discussions/")[0]}/settings`);
+    const largest = page.getByRole("list", { name: "Largest files" });
+    await expect(largest.getByText("screen.png")).toBeVisible();
+    await expect(largest.getByRole("link", { name: discussionTitle })).toHaveAttribute("href", /#comment-/);
+    await expect(page.getByRole("list", { name: "Storage by kind of file" }).getByText("1 file")).toBeVisible();
+    await page.goto(discussionUrl);
   });
 
   await test.step("edit the reply and read its history", async () => {
@@ -170,7 +199,7 @@ test("a new user registers, records a decision from a discussion and signs out",
   });
 
   await test.step("sign out", async () => {
-    await page.getByLabel(/^Account menu for /).click();
+    await page.locator("summary", { hasText: "account menu" }).click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/workspace");
@@ -230,7 +259,7 @@ test("two-step sign-in asks for a code after the password", async ({ page }) => 
   });
 
   await test.step("sign out and back in with a recovery code", async () => {
-    await page.getByLabel(/^Account menu for /).click();
+    await page.locator("summary", { hasText: "account menu" }).click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.getByLabel("Email").fill(email);
@@ -286,6 +315,8 @@ test("a person downloads their data, closes their account and reopens it by sign
 });
 
 test("a teammate without an account joins with an invite link", async ({ page, browser }) => {
+  // Joining, leaving, renaming and deleting: a long journey.
+  test.setTimeout(90_000);
   const id = unique();
   const workspaceName = `Invite ${id}`;
   let link = "";
@@ -336,10 +367,34 @@ test("a teammate without an account joins with an invite link", async ({ page, b
     await expect(page.getByRole("list", { name: "Invite links" }).getByText(/^1 joined/)).toBeVisible();
   });
 
+  await test.step("the owner renames the workspace from its settings", async () => {
+    // Workspace settings PRD, FR-2: the new name shows everywhere at once.
+    await page.getByRole("link", { name: "Settings", exact: true }).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await page.getByRole("textbox", { name: "Name" }).fill(`${workspaceName} HQ`);
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Everyone in the workspace sees the change." })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Your workspaces" }).getByText(`${workspaceName} HQ`)).toBeVisible();
+  });
+
   await test.step("the owner can't leave, and sees who left", async () => {
     await page.goto("/settings/workspaces");
     await expect(page.getByRole("button", { name: `Leave ${workspaceName}` })).toBeDisabled();
-    await page.getByRole("list", { name: "Your workspaces" }).getByRole("link", { name: workspaceName, exact: true }).click();
-    await expect(page.getByRole("list", { name: "Recent activity" }).getByRole("listitem").filter({ hasText: `guest_${id} left the workspace` })).toBeVisible();
+    await page.getByRole("list", { name: "Your workspaces" }).getByRole("link", { name: `${workspaceName} HQ`, exact: true }).click();
+    const activity = page.getByRole("list", { name: "Recent activity" }).getByRole("listitem");
+    await expect(activity.filter({ hasText: `guest_${id} left the workspace` })).toBeVisible();
+    await expect(activity.filter({ hasText: `renamed the workspace to ${workspaceName} HQ` })).toBeVisible();
+  });
+
+  await test.step("the owner deletes the workspace", async () => {
+    // Workspace settings PRD, FR-6 and FR-7.
+    await page.getByRole("link", { name: "Settings", exact: true }).first().click();
+    await page.getByRole("button", { name: "Delete workspace…" }).click();
+    const confirm = page.getByRole("button", { name: "Delete workspace", exact: true });
+    await expect(confirm).toBeDisabled();
+    await page.getByLabel(`Type ${workspaceName} HQ to confirm`).fill(`${workspaceName} HQ`);
+    await confirm.click();
+    await expect(page).toHaveURL(/\/workspace$/);
+    await expect(page.getByRole("navigation", { name: "Your workspaces" }).getByText(`${workspaceName} HQ`)).toHaveCount(0);
   });
 });

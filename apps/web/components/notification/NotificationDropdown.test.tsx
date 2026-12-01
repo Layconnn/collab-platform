@@ -93,6 +93,16 @@ describe("NotificationDropdown", () => {
     mocks.refetch.mockReset();
   });
 
+  it("names the sidebar trigger after its visible text, Inbox (WCAG 2.5.3)", () => {
+    render(
+      <ChakraProvider value={uiSystem}>
+        <NotificationDropdown variant="sidebar" />
+      </ChakraProvider>,
+    );
+    const trigger = screen.getByRole("button", { name: "Inbox, 1 unread" });
+    expect(trigger.textContent).toContain("Inbox");
+  });
+
   it("shows an exact count when complete and a lower bound when unread pages remain", () => {
     const { rerender } = renderDropdown();
     expect(
@@ -182,7 +192,7 @@ describe("NotificationDropdown", () => {
   });
 
   it("uses contextual rows while the feed is loading", async () => {
-    setFeed([], { data: undefined, isPending: true });
+    setFeed([], { data: undefined, isPending: true, isLoading: true });
     renderDropdown();
     await userEvent
       .setup()

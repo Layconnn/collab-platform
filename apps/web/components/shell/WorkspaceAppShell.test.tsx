@@ -54,6 +54,7 @@ vi.mock("@/components/common/AppIcon", () => ({ AppIcon: () => <span aria-hidden
 vi.mock("@/components/shell/AccountMenu", () => ({ AccountMenu: () => <div>Account</div> }));
 vi.mock("@/components/shell/WorkspaceSwitcher", () => ({ WorkspaceSwitcher: ({ currentId, workspaces }: { currentId?: string; workspaces: Array<{ name: string }> }) => <div data-testid="workspace-switcher" data-current-id={currentId ?? ""}>{workspaces.map((workspace) => workspace.name).join(", ")}</div> }));
 vi.mock("@/components/notification/NotificationDropdown", () => ({ NotificationDropdown: () => <div>Notifications</div> }));
+vi.mock("@/components/live/LiveProvider", () => ({ LiveProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>, LiveStatusNote: () => null }));
 vi.mock("@/components/workspace/WorkspaceNavigation", () => ({ WorkspaceNavigation: ({ workspaceId }: { workspaceId?: string }) => <nav data-workspace-id={workspaceId ?? ""}>Workspace links</nav> }));
 
 vi.mock("@/components/settings/PreferencesSync", () => ({ PreferencesSync: () => null }));

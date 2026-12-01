@@ -36,7 +36,13 @@ export function PreferencesSync({ workspaceId }: { workspaceId?: string }) {
   const data = preferences.data;
 
   useEffect(() => {
-    if (!data || synced.current) return;
+    if (!data) return;
+    // Later changes, from another tab or device, apply here too (live
+    // updates FR-13).
+    if (synced.current) {
+      if (data.saved) cacheAppearance(data);
+      return;
+    }
     synced.current = true;
     if (data.saved) {
       cacheAppearance(data);

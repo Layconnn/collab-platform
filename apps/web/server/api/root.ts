@@ -19,6 +19,7 @@ import { preferencesRouter } from "./routers/preferences.router";
 import { profileRouter } from "./routers/profile.router";
 import { securityRouter } from "./routers/security.router";
 import { workspaceRouter } from "./routers/workspace.router";
+import { liveRouter } from "./routers/live.router";
 
 export const appRouter = createTRPCRouter({
   auth: authRouter,
@@ -26,6 +27,7 @@ export const appRouter = createTRPCRouter({
   preferences: preferencesRouter,
   security: securityRouter,
   workspace: workspaceRouter,
+  live: liveRouter,
   discussion: discussionRouter,
   decision: decisionRouter,
   decisionReview: decisionReviewRouter,

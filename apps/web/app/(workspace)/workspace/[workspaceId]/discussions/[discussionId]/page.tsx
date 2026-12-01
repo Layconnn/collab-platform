@@ -38,6 +38,8 @@ import { Button } from "@/components/ui/Button";
 import { SectionLabel } from "@/components/ui/Canopy";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { useDiscussionContext } from "@/hooks/useDiscussion";
+import { KeptDraft } from "@/components/live/KeptDraft";
+import { draftKey } from "@/lib/live/drafts";
 
 function dateLabel(value: Date | string) {
   return new Intl.DateTimeFormat("en", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value));
@@ -99,6 +101,13 @@ export default function DiscussionDetailPage() {
   const denied = threadAccessDenied || discussionDenied || comments.error?.data?.code === "FORBIDDEN" || comments.error?.data?.code === "UNAUTHORIZED";
   const missing = workspaceMismatch || workspace.error?.data?.code === "NOT_FOUND" || discussion.error?.data?.code === "NOT_FOUND";
   const canAct = Boolean(user && workspace.data && !workspace.error && !denied && !missing);
+  // What this page last showed, so a live deletion or loss of access can be
+  // named instead of turning into a generic error.
+  const [shown, setShown] = useState<{ title: string; workspaceName?: string } | null>(null);
+  const displayed = Boolean(discussion.data && !discussion.isLoading && !denied && !missing);
+  if (displayed && discussion.data && (shown?.title !== discussion.data.title || (workspace.data?.name && shown?.workspaceName !== workspace.data.name))) {
+    setShown({ title: discussion.data.title, workspaceName: workspace.data?.name ?? shown?.workspaceName });
+  }
   const canManage = Boolean(canAct && discussion.data && (discussion.data.author?.id === user?.id || canManageOthers));
 
   const openEdit = () => {
@@ -153,6 +162,22 @@ export default function DiscussionDetailPage() {
     }
   };
 
+  // Taken away while open, by a live update (live updates FR-16): say what
+  // happened in place and keep any unsent reply copyable.
+  if (shown && (denied || missing)) {
+    const gone = denied
+      ? { title: `You no longer have access to ${shown.workspaceName ?? "this workspace"}.`, href: "/workspace", link: "Go to Home" }
+      : { title: "This discussion was deleted.", href: `/workspace/${workspaceId}/discussions`, link: "Back to Discussions" };
+    return <div className="max-w-[52rem] space-y-4 py-8">
+      <div role="alert" className="rounded-xl border border-border-subtle bg-surface p-5">
+        <p className="font-serif text-[1.375rem] text-text-primary">{gone.title}</p>
+        {/* Without access, nothing cached from the discussion is shown again. */}
+        {denied ? null : <p className="mt-1 text-sm text-text-secondary">&ldquo;{shown.title}&rdquo;</p>}
+        <Link href={gone.href} className="mt-3 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-brand-link hover:text-brand-link-hover"><ArrowLeft size={16} aria-hidden="true" /> {gone.link}</Link>
+      </div>
+      <KeptDraft storageKey={draftKey(discussionId)} />
+    </div>;
+  }
   if (denied) return <div className="max-w-[52rem] py-8"><ErrorState title="Discussion access restricted" description="You may no longer have access to this conversation." /></div>;
   if (discussion.isLoading && !discussion.data) return <DiscussionSkeleton />;
   if (missing || (!discussion.data && !discussion.isLoading)) {

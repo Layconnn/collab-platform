@@ -163,6 +163,12 @@ jobs:
         run: pnpm -C apps/web run test:account-api
       - name: Changing your email (real database)
         run: pnpm -C apps/web run test:email-change-api
+      - name: Workspace settings (real database)
+        run: pnpm -C apps/web run test:workspace-settings-api
+      - name: "Live updates: publishing (unit)"
+        run: pnpm -C apps/web run test:live
+      - name: "Live updates: notices and tokens (real database)"
+        run: pnpm -C apps/web run test:live-api
 
   frontend-tests:
     name: Frontend tests
@@ -228,6 +234,8 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/my_platform_e2e
+      # Live updates over Redis pub/sub, for the two-session tests (e2e/live.spec.ts).
+      LIVE_DRIVER: local
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
