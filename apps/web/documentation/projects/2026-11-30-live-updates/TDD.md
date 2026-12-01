@@ -35,14 +35,16 @@ flowchart LR
 
 ## Choosing the transport
 
-Load assumption from NFR-2: 5 people, Commons open 8 h a day each (about 2 tabs), 200 changes a day in total, 30 days a month. Free allowances checked on 2026-11-30: Vercel Hobby 1M function invocations, 4 active CPU-hours and 360 GB-hours of provisioned memory a month; Upstash Redis 500K commands a month; Ably free 6M messages a month, 200 concurrent connections and 200 concurrent channels; Pusher Channels Sandbox 200K messages a day and 100 concurrent connections.
+> **Updated 2026-12-01:** the Ably account is on per-user (MAU) pricing. Browsers use `@ably/pubsub-device` (the classic `ably` package is refused, error 40168), and server REST calls send `clientType=server` (#271). The arithmetic below reflects that.
+
+Load assumption from NFR-2: 5 people, Commons open 8 h a day each (about 2 tabs), 200 changes a day in total, 30 days a month. Free allowances checked on 2026-11-30: Vercel Hobby 1M function invocations, 4 active CPU-hours and 360 GB-hours of provisioned memory a month; Upstash Redis 500K commands a month; Ably free (per-user, MAU pricing, rechecked 2026-12-01 when the account turned out to be on it) 500 monthly active users, 6M messages a month, 500 concurrent connections and 500 concurrent channels; Pusher Channels Sandbox 200K messages a day and 100 concurrent connections.
 
 | Option | Monthly cost driver | Arithmetic | Verdict |
 |---|---|---|---|
 | **A. Smart polling** a cheap "changed since" endpoint every 2 s while visible (needed for 3 s p95) | Function invocations, Redis reads | 5 people × 8 h × 1,800 polls/h × 30 = **2.16M invocations** and as many Redis reads | Over the 1M invocation and 500K Redis allowances. Polling every 10 s fits but misses NFR-1. **Rejected.** |
 | **B. Server-Sent Events from Vercel functions**, fed by Redis pub/sub | Provisioned memory while each stream is open; reconnects at the 300 s maximum duration | 5 × 8 h × 30 = **1,200 connection-hours**; at 0.5 GB that is 600 GB-hours; plus 1 Redis subscription per stream | Over the 360 GB-hour allowance, and Upstash connections would be held open. **Rejected.** |
-| **C. Ably** (hosted WebSockets), server publishes over REST | Messages (each publish and each delivery counts), connections, channels | Publishes 200/day; deliveries ≈ 200 × 8 subscribed tabs = 1,600/day; total ≈ **54K messages/month** (≈ 0.9% of 6M, about 110× headroom). Peak connections ≈ 10 of 200; channels ≈ 3 workspaces + 5 users = 8 of 200. Vercel cost: token requests ≈ 10 tabs × 1 per 30 min × 8 h = 160/day, plus refetches ≈ 1,600 × 1.5 queries = 2,400/day, ≈ **77K invocations/month** (7.7% of 1M) | Fits every allowance with large headroom. **Chosen.** |
-| D. Pusher Channels Sandbox | Messages per day, connections | Same traffic as C ≈ 1,800 messages/day of 200K; 10 connections of 100 | Also fits. Ably preferred: per-token channel capabilities (no per-channel auth round trip), token revocation for instant removal (NFR-7), 2× the connection allowance. Pusher is the fallback if Ably's terms change. |
+| **C. Ably** (hosted WebSockets), server publishes over REST | Monthly active users (one per member's `clientId`, however many tabs or devices; server requests declared `clientType=server` are not counted), plus messages, connections and channels | **5 MAUs of 500** (100× headroom). Messages: publishes 200/day plus deliveries ≈ 200 × 8 subscribed tabs = 1,600/day, ≈ **54K messages/month** (≈ 0.9% of 6M). Peak connections ≈ 10 of 500; channels ≈ 3 workspaces + 5 users = 8 of 500. Vercel cost: token requests ≈ 10 tabs × 1 per 30 min × 8 h = 160/day, plus refetches ≈ 1,600 × 1.5 queries = 2,400/day, ≈ **77K invocations/month** (7.7% of 1M) | Fits every allowance with large headroom. **Chosen.** |
+| D. Pusher Channels Sandbox | Messages per day, connections | Same traffic as C ≈ 1,800 messages/day of 200K; 10 connections of 100 | Also fits. Ably preferred: per-token channel capabilities (no per-channel auth round trip), token revocation for instant removal (NFR-7), 5× the connection allowance. Pusher is the fallback if Ably's terms change. |
 
 **Privacy.** Ably sees channel names (opaque ids), notice kinds and ids, and the connecting user's id. No content, names or emails. The Privacy page and `docs/how-to-do-devops.md` list Ably as a processor (PR 1).
 
@@ -71,7 +73,7 @@ type LiveNotice = {
 
 - `server/live/collector.ts`: an `AsyncLocalStorage` collector. Services call `live.emit(notice)` where they already know the ids (next to `recordActivity` where it exists, and in the services the activity log misses). Emitting is synchronous and cheap; nothing is sent yet.
 - **After commit only:** a tRPC middleware on mutations opens a collector, runs the procedure, and **only if it resolves** calls `publishChanges(collected)`. A thrown error, and so a rolled-back transaction, publishes nothing (FR-1 negative case). Route handlers use `withLiveChanges(handler)`, the same wrapper.
-- `server/live/publish.ts`: `publishChanges(notices)` groups notices by channel and sends **one** Ably REST batch request (`POST /messages`, `ably` REST client). It never fails the request: errors are logged to Sentry and the mutation succeeds. Pages still catch up on visibility and reconnect.
+- `server/live/publish.ts`: `publishChanges(notices)` groups notices by channel and sends **one** Ably REST batch request (`POST /messages?clientType=server` with the API key; no Ably server library). It never fails the request: errors are logged to Sentry and the mutation succeeds. Pages still catch up on visibility and reconnect.
 - **Coalescing (NFR-3):** notices within one request are deduplicated by `(k, channel, ids)` before sending.
 
 ### Drivers
