@@ -4,6 +4,18 @@ export type Release = { date: string; pr: number; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-01", pr: 281, title: "Live updates, new landing pages and workspace settings",
+    items: [
+      "Every page updates as your team works: replies, reactions, reviews, decisions, members, your Inbox and Home, without a refresh.",
+      "Nothing jumps while you read: your place, draft and cursor stay put, and a pill shows new replies.",
+      "If something you have open is deleted, or you lose access, the page says so and keeps your unsent reply.",
+      "Your theme follows you across tabs, and a device signed out from Settings is told so.",
+      "Nine new public pages, from Home to Privacy, with real screenshots and a quieter glass look.",
+      "Workspace settings: rename a workspace, change its address, see its storage use, or delete it.",
+      "Commons is open source under the MIT license.",
+    ],
+  },
+  {
     date: "2026-11-27", pr: 227, title: "Settings and edit history",
     items: [
       "Profile: name, username with an availability check, and a cropped profile photo stored privately.",

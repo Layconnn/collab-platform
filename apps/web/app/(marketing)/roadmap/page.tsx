@@ -17,8 +17,8 @@ type Horizon = { id: string; name: string; status: Status; goal: string; items: 
 const HORIZONS: Horizon[] = [
   {
     id: "H1", name: "Foundations and daily use", status: "Now", goal: "Make Commons findable and usable every day.",
-    live: ["Search and Ctrl K", "Event log and activity", "The new Home", "Markdown, reactions, follow and pin", "Decision reviews", "Daily digest email", "File uploads", "Invite links", "Edit history", "Settings", "Dashboard redesign"],
-    items: ["Landing pages", "Live updates"],
+    live: ["Search and Ctrl K", "Event log and activity", "The new Home", "Markdown, reactions, follow and pin", "Decision reviews", "Daily digest email", "File uploads", "Invite links", "Edit history", "Settings", "Dashboard redesign", "Workspace settings", "Landing pages", "Live updates"],
+    items: [],
     gate: "A test team of 3 to 5 people uses Commons daily for a week without moving threads back to chat.",
   },
   {
@@ -86,8 +86,10 @@ export default function Roadmap() {
             <h3 className={`${label} mt-6`}>Live</h3>
             <ul className="mt-2.5 flex flex-wrap gap-2">{horizon.live.map((item) => <Pill key={item} live>{item}</Pill>)}</ul>
           </> : null}
-          <h3 className={`${label} mt-6`}>{horizon.live ? "In progress" : "Planned"}</h3>
-          <ul className="mt-2.5 flex flex-wrap gap-2">{horizon.items.map((item) => <Pill key={item}>{item}</Pill>)}</ul>
+          {horizon.items.length ? <>
+            <h3 className={`${label} mt-6`}>{horizon.live ? "In progress" : "Planned"}</h3>
+            <ul className="mt-2.5 flex flex-wrap gap-2">{horizon.items.map((item) => <Pill key={item}>{item}</Pill>)}</ul>
+          </> : null}
           <p className="mt-6 border-t border-[var(--mk-line)] pt-4 text-[15px] leading-relaxed text-[var(--mk-muted)]"><span className="font-semibold text-[var(--mk-ink)]">Gate: </span>{horizon.gate}</p>
         </article>
       </li>)}
