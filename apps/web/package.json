@@ -41,7 +41,7 @@
     "test:account-api": "node --test server/api/account.integration.test.mjs",
     "test:email-change-api": "node --test server/api/email-change.integration.test.mjs",
     "test:workspace-settings-api": "node --test server/api/workspace-settings.integration.test.mjs",
-    "test:live": "node --test server/live/live.test.mjs",
+    "test:live": "node --test server/live/live.test.mjs server/live/rules.paths.test.mjs",
     "test:live-api": "node --test server/api/live.integration.test.mjs",
     "test:integration": "node --test server/api/integration.test.mjs",
     "test:e2e": "playwright test"
@@ -61,6 +61,7 @@
     "@trpc/react-query": "^11.28.3",
     "@trpc/server": "^11.31.1",
     "@vercel/queue": "^0.11.0",
+    "ably": "^2.30.0",
     "argon2": "^0.41.1",
     "aws4fetch": "^1.0.20",
     "bullmq": "^5.81.6",

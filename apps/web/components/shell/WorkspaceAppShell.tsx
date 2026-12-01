@@ -5,6 +5,7 @@ import { IconButton } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+import { LiveProvider, LiveStatusNote } from "@/components/live/LiveProvider";
 import { PreferencesSync } from "@/components/settings/PreferencesSync";
 import { AccountMenu } from "@/components/shell/AccountMenu";
 import { AppIcon } from "@/components/common/AppIcon";
@@ -234,6 +235,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
     : workspaceName ?? (workspaceId ? "Loading workspace" : context);
 
   return (
+    <LiveProvider userId={user!.id}>
     <div className={`min-h-screen bg-canvas text-text-primary md:grid md:transition-[grid-template-columns] md:duration-150 motion-reduce:transition-none ${sidebarExpanded ? "md:grid-cols-[16.5rem_minmax(0,1fr)]" : "md:grid-cols-[4.5rem_minmax(0,1fr)]"}`}>
       <a href="#main-content" className="sr-only z-[60] rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
@@ -274,6 +276,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
               : <span aria-current="page" className="font-medium text-text-primary">{context}</span>}</> : null}
             {!visibleWorkspaceId && context !== "Home" ? <><span aria-hidden="true">/</span><span aria-current="page" className="font-medium text-text-primary">{context}</span></> : null}
           </nav>
+          <LiveStatusNote />
           {/* Search and the inbox stay on the first line on phones; a page's
               own actions take a line of their own below them. */}
           <div className="ml-auto flex shrink-0 items-center gap-2 md:hidden">
@@ -341,6 +344,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
         </div>
       ) : null}
     </div>
+    </LiveProvider>
   );
 }
 
