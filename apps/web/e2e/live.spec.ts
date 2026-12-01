@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "./helpers/live";
+import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signInAgain, signUp, waitUntilLive } from "./helpers/live";
 
 // Live updates with two browsers (live updates TDD, test plan; needs
 // LIVE_DRIVER=local on the server). Each test makes a change in one session
@@ -11,6 +11,8 @@ test.setTimeout(90_000);
 // measured over 20 changes in PR 8's freshness test, not by one assertion on
 // a shared CI runner.
 const LIVE_WITHIN = 5_000;
+
+test.afterEach(clearNotificationBacklog);
 
 test("a review request appears on the reviewer's Home without a reload", async ({ browser }) => {
   const maya = await signUp(browser, "Maya");
@@ -310,5 +312,68 @@ test.describe("live membership", () => {
     });
     await expect(sidebar.getByText(workspace.name)).toHaveCount(0);
     await expect(sam.page.getByRole("link", { name: "Go to Home" }).first()).toBeVisible();
+  });
+});
+
+test.describe("your account across tabs and devices", () => {
+  test("choosing dark mode in one tab switches the other", async ({ browser }) => {
+    const sam = await signUp(browser, "Sam");
+    const other = await sam.context.newPage();
+    await other.goto("/workspace");
+    await waitUntilLive(other);
+    await expect(other.locator("html")).not.toHaveAttribute("data-theme", "dark");
+
+    await sam.page.goto("/settings/appearance");
+    await sam.page.getByRole("radio", { name: /^Dark/ }).check();
+
+    await expectLive(other, async () => {
+      await expect(other.locator("html")).toHaveAttribute("data-theme", "dark", { timeout: LIVE_WITHIN });
+    });
+  });
+
+  test("signing a device out from another one sends it to sign-in with a notice", async ({ browser }) => {
+    const laptop = await signUp(browser, "Sam");
+    const phone = await signInAgain(browser, laptop);
+    await laptop.page.goto("/workspace");
+    await waitUntilLive(laptop.page);
+
+    await phone.page.goto("/settings/security/sessions");
+    await phone.page.getByRole("button", { name: "Sign out all other sessions" }).click();
+    await phone.page.getByRole("group", { name: "Confirm signing out other sessions" }).or(phone.page.getByLabel("Confirm signing out other sessions")).getByRole("button", { name: "Sign out" }).click();
+
+    await expect(laptop.page).toHaveURL(/\/login\?signedOut=1$/, { timeout: LIVE_WITHIN });
+    await expect(laptop.page.getByRole("status").filter({ hasText: "You were signed out on this device." })).toBeVisible();
+  });
+
+  test("search results update in place without reshuffling", async ({ browser }) => {
+    const maya = await signUp(browser, "Maya");
+    const sam = await signUp(browser, "Sam");
+    const workspace = await sharedWorkspace(maya, sam);
+    const prisma = await db();
+    const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "Which queue?", body: "?" } });
+    const proposal = (question: string) => prisma.decision.create({
+      data: {
+        workspaceId: workspace.id, sourceWorkspaceId: workspace.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title,
+        createdById: maya.id, createdByLabel: "Maya", question, outcome: "Zebrafish rollout plan.", rationale: "Zebrafish keeps it simple.",
+        idempotencyKey: `live-${decision_key()}`,
+      },
+    });
+    const first = await proposal("Zebrafish first option");
+    await proposal("Zebrafish second option");
+    await sam.page.goto("/search?q=zebrafish");
+    await waitUntilLive(sam.page);
+    const results = sam.page.getByRole("region", { name: "Search results" }).getByRole("listitem");
+    await expect(results).toHaveCount(2);
+    const before = await results.allInnerTexts();
+
+    await maya.page.goto(`/workspace/${workspace.id}/decisions/${first.id}`);
+    await maya.page.getByRole("button", { name: "Finalize decision" }).click();
+    await maya.page.getByRole("button", { name: "Confirm finalization" }).click();
+
+    await expectLive(sam.page, async () => {
+      await expect(results.filter({ hasText: "Zebrafish first option" })).toContainText("Decided", { timeout: LIVE_WITHIN });
+    });
+    const after = await results.allInnerTexts();
+    expect(after.map((text) => text.includes("first option"))).toEqual(before.map((text) => text.includes("first option")));
   });
 });

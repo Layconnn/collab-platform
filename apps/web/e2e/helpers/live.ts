@@ -27,9 +27,15 @@ export async function signUp(browser: Browser, name: string): Promise<Member> {
   const page = await context.newPage();
   const username = `${name.toLowerCase()}_${randomUUID().replaceAll("-", "").slice(0, 10)}`;
   await page.goto("/register");
-  await page.getByLabel("Email").fill(`${username}@example.test`);
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password", { exact: true }).fill(`password-${username}`);
+  // On a busy machine the form can hydrate after typing starts and clear a
+  // field; fill until all three hold their values.
+  await expect(async () => {
+    await page.getByLabel("Email").fill(`${username}@example.test`);
+    await page.getByLabel("Username").fill(username);
+    await page.getByLabel("Password", { exact: true }).fill(`password-${username}`);
+    await expect(page.getByLabel("Email")).toHaveValue(`${username}@example.test`, { timeout: 500 });
+    await expect(page.getByLabel("Username")).toHaveValue(username, { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/workspace$/, { timeout: 20_000 });
   const prisma = await db();
@@ -63,4 +69,32 @@ export async function expectLive(page: Page, check: () => Promise<void>) {
     page.off("framenavigated", onNavigate);
   }
   expect(navigations, "the page must update without reloading").toEqual([]);
+}
+
+// The same member on a second device: a new browser context, signed in.
+export async function signInAgain(browser: Browser, member: Member): Promise<Member> {
+  const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": address() } });
+  const page = await context.newPage();
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(`${member.username}@example.test`);
+  await page.getByLabel("Password", { exact: true }).fill(`password-${member.username}`);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/workspace$/, { timeout: 20_000 });
+  return { ...member, context, page };
+}
+
+// Live tests queue notification jobs that no worker delivers here; clear them
+// so the smoke test's backlog health check sees only its own (tests run one at
+// a time, playwright.config.ts).
+export async function clearNotificationBacklog() {
+  const { default: Redis } = await import("ioredis");
+  const redis = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", { lazyConnect: true, maxRetriesPerRequest: 1 });
+  try {
+    await redis.connect();
+    await redis.del("notifications:pending");
+  } catch {
+    // Without Redis there is no backlog to clear.
+  } finally {
+    redis.disconnect();
+  }
 }

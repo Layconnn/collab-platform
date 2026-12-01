@@ -133,3 +133,17 @@ export function newRepliesLabel(unseen: NewItem[]) {
   const noun = count === 1 ? "new reply" : "new replies";
   return people.size === 1 ? `${count} ${noun} from ${[...people][0]}` : `${count} ${noun}`;
 }
+
+// Keeps a list in the order it was first shown while live updates refresh it
+// (FR-12): items update in place, deleted ones go, new ones join at the end.
+// A new resetKey (another search) starts a fresh order.
+export function useStableOrder<T>(items: T[], keyOf: (item: T) => string, resetKey: string): T[] {
+  const [order, setOrder] = useState<{ resetKey: string; keys: string[] }>({ resetKey, keys: [] });
+  const byKey = new Map(items.map((item) => [keyOf(item), item]));
+  const previous = order.resetKey === resetKey ? order.keys : [];
+  const kept = previous.filter((key) => byKey.has(key));
+  const added = items.map(keyOf).filter((key) => !kept.includes(key));
+  const keys = [...kept, ...added];
+  if (order.resetKey !== resetKey || keys.join("|") !== order.keys.join("|")) setOrder({ resetKey, keys });
+  return keys.map((key) => byKey.get(key)!);
+}

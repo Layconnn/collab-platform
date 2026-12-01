@@ -19,7 +19,13 @@ export function AuthGuard({
 
   const unauthorized = me.error?.data?.code === "UNAUTHORIZED";
   useEffect(() => {
-    if (unauthorized) router.replace("/login");
+    if (!unauthorized) return;
+    // Signing out here removes the CSRF token first; if it is still there,
+    // the session ended elsewhere (Settings > Sessions on another device) or
+    // expired, and the sign-in page says so (live updates FR-13).
+    let endedElsewhere = false;
+    try { endedElsewhere = Boolean(sessionStorage.getItem("csrf_token")); } catch { /* no storage */ }
+    router.replace(endedElsewhere ? "/login?signedOut=1" : "/login");
   }, [unauthorized, router]);
 
   if (me.isLoading || unauthorized || !me.data && !me.isError) {

@@ -1,10 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { announcementFor } from "@/components/live/LiveProvider";
 import { KeptDraft } from "@/components/live/KeptDraft";
 import { clearDraft, draftKey, readDraft, writeDraft } from "./drafts";
-import { newRepliesLabel } from "./useLiveThread";
+import { newRepliesLabel, useStableOrder } from "./useLiveThread";
 
 vi.mock("@/lib/trpc/api-client", () => ({ trpc: {} }));
 
@@ -58,5 +58,19 @@ describe("drafts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy draft" }));
     await vi.waitFor(() => expect(screen.getByRole("status").textContent).toBe("Copied."));
     expect(writeText).toHaveBeenCalledWith("My unsent reply");
+  });
+});
+
+describe("stable order for live results (FR-12)", () => {
+  it("keeps the first order, updates in place, drops deleted, appends new, and resets for a new search", () => {
+    const key = (item: { id: string; label: string }) => item.id;
+    const { result, rerender } = renderHook(({ items, reset }) => useStableOrder(items, key, reset), {
+      initialProps: { items: [{ id: "a", label: "A" }, { id: "b", label: "B" }, { id: "c", label: "C" }], reset: "queue" },
+    });
+    expect(result.current.map((item) => item.id)).toEqual(["a", "b", "c"]);
+    rerender({ items: [{ id: "c", label: "C decided" }, { id: "a", label: "A" }, { id: "d", label: "D" }], reset: "queue" });
+    expect(result.current.map((item) => `${item.id}:${item.label}`)).toEqual(["a:A", "c:C decided", "d:D"]);
+    rerender({ items: [{ id: "d", label: "D" }, { id: "a", label: "A" }], reset: "retries" });
+    expect(result.current.map((item) => item.id)).toEqual(["d", "a"]);
   });
 });
