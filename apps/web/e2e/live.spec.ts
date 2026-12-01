@@ -377,3 +377,64 @@ test.describe("your account across tabs and devices", () => {
     expect(after.map((text) => text.includes("first option"))).toEqual(before.map((text) => text.includes("first option")));
   });
 });
+
+// NFR-1, NFR-5 and NFR-6 together: a burst of 20 replies in about 10 s.
+// Freshness is save-to-visible on the other session (p95 ≤ 3 s), the
+// receiving page blocks its main thread for under 200 ms in total, and it
+// ends equal to a fresh load.
+test("a burst of 20 changes arrives fresh, keeps the page responsive and ends equal to a reload", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const maya = await signUp(browser, "Maya");
+  const sam = await signUp(browser, "Sam");
+  const workspace = await sharedWorkspace(maya, sam);
+  const prisma = await db();
+  const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "Burst", body: "Twenty replies." } });
+  const path = `/workspace/${workspace.id}/discussions/${discussion.id}`;
+
+  await sam.page.goto(path);
+  await waitUntilLive(sam.page);
+  await sam.page.evaluate(() => {
+    const store = window as unknown as { __seen: Record<string, number>; __blocking: number };
+    store.__seen = {};
+    store.__blocking = 0;
+    new PerformanceObserver((list) => { for (const entry of list.getEntries()) store.__blocking += Math.max(0, entry.duration - 50); }).observe({ type: "longtask" });
+    new MutationObserver(() => {
+      for (const match of document.body.innerText.matchAll(/Burst reply (\d+)\./g)) store.__seen[match[1]!] ??= Date.now();
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+
+  await maya.page.goto(path);
+  const sent: Record<string, number> = {};
+  for (let index = 1; index <= 20; index += 1) {
+    sent[String(index)] = Date.now();
+    const status = await maya.page.evaluate(async ({ discussionId, body }) => {
+      const response = await fetch("/api/trpc/comment.create", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-csrf-token": sessionStorage.getItem("csrf_token") ?? "" },
+        body: JSON.stringify({ json: { discussionId, body, idempotencyKey: crypto.randomUUID() } }),
+      });
+      return response.status;
+    }, { discussionId: discussion.id, body: `Burst reply ${index}.` });
+    expect(status).toBe(200);
+    await maya.page.waitForTimeout(400);
+  }
+
+  await expect.poll(async () => Object.keys(await sam.page.evaluate(() => (window as unknown as { __seen: Record<string, number> }).__seen)).length, { timeout: 15_000 }).toBe(20);
+  const seen = await sam.page.evaluate(() => (window as unknown as { __seen: Record<string, number> }).__seen);
+  const latencies = Object.keys(sent).map((key) => seen[key]! - sent[key]!).sort((a, b) => a - b);
+  const p95 = latencies[Math.ceil(latencies.length * 0.95) - 1]!;
+  test.info().annotations.push({ type: "freshness", description: `p50 ${latencies[9]} ms, p95 ${p95} ms, max ${latencies[19]} ms` });
+  expect(p95, `latencies: ${latencies.join(", ")}`).toBeLessThanOrEqual(3_000);
+
+  const blocking = await sam.page.evaluate(() => (window as unknown as { __blocking: number }).__blocking);
+  expect(blocking, "total blocking time while receiving the burst").toBeLessThan(200);
+
+  // NFR-6: what live updates produced equals a fresh load.
+  const replies = sam.page.getByRole("list", { name: "Replies" });
+  await sam.page.waitForTimeout(1_000);
+  const live = (await replies.allInnerTexts()).join("\n").replace(/\d+ (seconds?|minutes?) ago|just now/g, "");
+  await sam.page.reload();
+  await expect(replies).toContainText("Burst reply 1.");
+  const fresh = (await replies.allInnerTexts()).join("\n").replace(/\d+ (seconds?|minutes?) ago|just now/g, "");
+  expect(live).toBe(fresh);
+});

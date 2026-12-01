@@ -46,6 +46,16 @@ Add a hook in `apps/web/hooks/use<Entity>.ts` that wraps `trpc.<entity>.*`, inva
 
 Add every new suite to the `apps/web/package.json` scripts and to `.github/workflows/ci.yml`.
 
+## 7a. Live updates (every change, by default)
+
+Commons updates every open page when data changes ([live updates TDD](../apps/web/documentation/projects/2026-11-30-live-updates/TDD.md)). A new entity joins in three steps:
+
+1. **Emit.** Changes recorded with `recordActivity` already publish a notice. For anything else, call `emitLive({ k, w | u, d?, c?, x?, by })` from `server/live/publish.ts` where the change happens. Inside a tRPC mutation it is published only if the mutation succeeds. Add a kind to `LIVE_KINDS` in `packages/validators/src/live.ts` if none fits; notices carry ids, never content.
+2. **Refresh.** Add the kind to `LIVE_RULES` in `apps/web/lib/live/rules.ts`, naming exactly the queries it affects (narrowed by `workspaceId`, `discussionId` or `decisionId`). `test:live` fails if a kind has no rule or a rule names a procedure that does not exist.
+3. **Prove it.** Add a two-session test to `e2e/live.spec.ts` with the helpers in `e2e/helpers/live.ts` (`signUp`, `sharedWorkspace`, `waitUntilLive`, `expectLive`): one session changes something, the other sees it without a reload.
+
+Lists that grow while someone reads use `useScrollAnchor` and `useNewItems` (`lib/live/useLiveThread.ts`) so nothing jumps, and pages that can disappear while open say so in place (FR-16).
+
 ## 8. Documentation
 
 Add the entity's subdomain to `apps/web/documentation/ARCHITECTURE-commons.md` if it is new, and link any project PRD from the spec map.
