@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { IconButton } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { LiveProvider, LiveStatusNote } from "@/components/live/LiveProvider";
 import { PreferencesSync } from "@/components/settings/PreferencesSync";
@@ -140,6 +140,13 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
     .filter((item) => !workspaceUnavailable || item.workspaceId !== workspaceId);
   const selectedWorkspace = workspaces.find((item) => item.workspaceId === visibleWorkspaceId);
   const workspaceName = selectedWorkspace?.name ?? (workspaceUnavailable ? undefined : workspaceDetail.data?.name);
+  // The workspace this page last showed, so losing access while here (a live
+  // update, FR-16) is said plainly above the page.
+  const [known, setKnown] = useState<{ id: string; name: string } | null>(null);
+  if (workspaceId && workspaceName && !workspaceUnavailable && (known?.id !== workspaceId || known.name !== workspaceName)) {
+    setKnown({ id: workspaceId, name: workspaceName });
+  }
+  const lostAccess = Boolean(workspaceUnavailable && known && known.id === workspaceId);
 
   const sidebarExpanded = useUiStore((state) => state.isSidebarOpen);
   const toggleSidebar = useUiStore((state) => state.toggleSidebar);
@@ -294,6 +301,12 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main id="main-content" className="w-full min-w-0 max-w-none wrap-anywhere px-5 pb-12 pt-8 sm:px-7 lg:px-10">
+          {lostAccess ? (
+            <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-5 py-4">
+              <p className="font-serif text-[1.25rem] text-text-primary">You no longer have access to {known!.name}.</p>
+              <Link href="/workspace" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand-link hover:text-brand-link-hover">Go to Home</Link>
+            </div>
+          ) : null}
           <TopBarSlotProvider slot={slot}>{children}</TopBarSlotProvider>
         </main>
         <CommandPalette />

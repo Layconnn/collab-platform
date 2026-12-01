@@ -263,3 +263,52 @@ test.describe("a live decision page", () => {
     await expect(sam.page.getByRole("link", { name: "Back to Decisions" })).toBeVisible();
   });
 });
+
+test.describe("live membership", () => {
+  async function removeMember(page: import("@playwright/test").Page, base: string, name: string) {
+    await page.goto(`${base}/members`);
+    await page.getByRole("button", { name: `Actions for ${name}` }).click();
+    await page.getByRole("menuitem", { name: "Remove member" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Remove member" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+
+  test("a teammate's members page drops someone who was removed", async ({ browser }) => {
+    const maya = await signUp(browser, "Maya");
+    const sam = await signUp(browser, "Sam");
+    const lee = await signUp(browser, "Lee");
+    const workspace = await sharedWorkspace(maya, sam, lee);
+    const base = `/workspace/${workspace.id}`;
+    // Only owners and admins see the member directory.
+    await (await db()).workspaceMember.update({ where: { workspaceId_userId: { workspaceId: workspace.id, userId: sam.id } }, data: { role: "ADMIN" } });
+    await sam.page.goto(`${base}/members`);
+    await waitUntilLive(sam.page);
+    const members = sam.page.getByRole("list", { name: "Members" });
+    await expect(members.getByText("Lee", { exact: true })).toBeVisible();
+
+    await removeMember(maya.page, base, "Lee");
+
+    await expectLive(sam.page, async () => {
+      await expect(members.getByText("Lee", { exact: true })).toHaveCount(0, { timeout: LIVE_WITHIN });
+    });
+  });
+
+  test("a member removed while in the workspace is told, and it leaves their sidebar", async ({ browser }) => {
+    const maya = await signUp(browser, "Maya");
+    const sam = await signUp(browser, "Sam");
+    const workspace = await sharedWorkspace(maya, sam);
+    const base = `/workspace/${workspace.id}`;
+    await sam.page.goto(`${base}/discussions`);
+    await waitUntilLive(sam.page);
+    const sidebar = sam.page.getByRole("complementary", { name: "Application sidebar" });
+    await expect(sidebar.getByText(workspace.name).first()).toBeVisible();
+
+    await removeMember(maya.page, base, "Sam");
+
+    await expectLive(sam.page, async () => {
+      await expect(sam.page.getByRole("alert").filter({ hasText: `You no longer have access to ${workspace.name}.` })).toBeVisible({ timeout: LIVE_WITHIN });
+    });
+    await expect(sidebar.getByText(workspace.name)).toHaveCount(0);
+    await expect(sam.page.getByRole("link", { name: "Go to Home" }).first()).toBeVisible();
+  });
+});
