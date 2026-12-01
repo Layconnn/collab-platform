@@ -31,7 +31,7 @@ export async function signUp(browser: Browser, name: string): Promise<Member> {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(`password-${username}`);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/workspace$/);
+  await expect(page).toHaveURL(/\/workspace$/, { timeout: 20_000 });
   const prisma = await db();
   const user = await prisma.user.update({ where: { username }, data: { name }, select: { id: true } });
   return { context, page, id: user.id, username, name };

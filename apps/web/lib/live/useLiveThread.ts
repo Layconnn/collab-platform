@@ -36,7 +36,7 @@ export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, ver
     };
   }, [containerRef]);
 
-  useLayoutEffect(() => {
+  const restore = useCallback(() => {
     const container = containerRef.current;
     const saved = anchor.current;
     if (!container || !saved) return;
@@ -44,7 +44,20 @@ export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, ver
     if (!element) return;
     const moved = element.getBoundingClientRect().top - saved.top;
     if (Math.abs(moved) >= 1) window.scrollBy(0, moved);
-  }, [containerRef, version]);
+  }, [containerRef]);
+
+  // After the list re-renders with new data.
+  useLayoutEffect(restore, [restore, version]);
+
+  // And whenever the thread changes size later (an image or avatar loading,
+  // text wrapping after fonts load), which a data change alone would miss.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => restore());
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [containerRef, restore]);
 }
 
 export type NewItem = { id: string; from: string; own: boolean };
