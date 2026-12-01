@@ -100,6 +100,29 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
   const linked = Boolean(decision.data?.previousDecision || decision.data?.supersession);
   const canDelete = Boolean(user && workspace.data && !workspace.error && decision.data && !linked && (manager || (decision.data.status === "PROPOSED" && decision.data.createdById === user.id)));
 
+  // What this page last displayed, so a live deletion or loss of access can be
+  // named instead of turning into a generic error.
+  const [shown, setShown] = useState<{ question: string; workspaceName?: string } | null>(null);
+  const displayed = Boolean(decision.data && !decision.isLoading && !denied && !actionAccessLost && !missing);
+  if (displayed && decision.data && (shown?.question !== decision.data.question || (workspace.data?.name && shown?.workspaceName !== workspace.data.name))) {
+    setShown({ question: decision.data.question, workspaceName: workspace.data?.name ?? shown?.workspaceName });
+  }
+
+  // Taken away while open, by a live update (live updates FR-16): say what
+  // happened in place. Without access, nothing cached is shown again.
+  if (shown && (denied || actionAccessLost || missing)) {
+    // "Not found" after it was shown means deleted; only a refusal means the
+    // member lost access.
+    const lostAccess = [workspace.error, decision.error, revisions.error, replacementHistory.error, edit.error, finalize.error]
+      .some((error) => error?.data?.code === "FORBIDDEN" || error?.data?.code === "UNAUTHORIZED");
+    return <div className="max-w-[52rem] py-8">
+      <div role="alert" className="rounded-xl border border-border-subtle bg-surface p-5">
+        <p className="font-serif text-[1.375rem] text-text-primary">{lostAccess ? `You no longer have access to ${shown.workspaceName ?? "this workspace"}.` : "This decision was deleted."}</p>
+        {lostAccess ? null : <p className="mt-1 text-sm text-text-secondary">&ldquo;{shown.question}&rdquo;</p>}
+        <Link href={lostAccess ? "/workspace" : `/workspace/${workspaceId}/decisions`} className="mt-3 inline-flex min-h-10 items-center font-semibold text-brand-link hover:text-brand-link-hover">{lostAccess ? "Go to Home" : "Back to Decisions"}</Link>
+      </div>
+    </div>;
+  }
   if (denied || actionAccessLost) return <div className="max-w-[52rem] space-y-4"><ErrorState title="Decision access restricted" description="You may no longer have access to this workspace's decisions." /><Link href="/workspace" className="font-semibold text-brand-link">All workspaces</Link></div>;
   if (decision.isLoading && !decision.data) return <div className="max-w-[52rem] py-8"><LoadingState label="Loading decision..." /></div>;
   if (missing || (!decision.data && !decision.isLoading)) return <div className="max-w-[52rem] space-y-4 py-8"><ErrorState title={missing ? "Decision unavailable" : "Could not load decision"} description={missing ? "This decision may have been removed or belongs to another workspace." : "Please try again."} onRetry={missing ? undefined : () => void decision.refetch()} retrying={decision.isFetching} /><Link href={`/workspace/${workspaceId}/decisions`} className="font-semibold text-brand-link">Back to decisions</Link></div>;

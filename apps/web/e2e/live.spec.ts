@@ -212,3 +212,54 @@ test.describe("live lists and the overview", () => {
     });
   });
 });
+
+test.describe("a live decision page", () => {
+  async function proposal(browser: import("@playwright/test").Browser, withReview: boolean) {
+    const maya = await signUp(browser, "Maya");
+    const sam = await signUp(browser, "Sam");
+    const workspace = await sharedWorkspace(maya, sam);
+    const prisma = await db();
+    const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "Which queue?", body: "?" } });
+    const decision = await prisma.decision.create({
+      data: {
+        workspaceId: workspace.id, sourceWorkspaceId: workspace.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title,
+        createdById: maya.id, createdByLabel: "Maya", question: "Use Vercel Queues", outcome: "Vercel Queues.", rationale: "No extra service.",
+        idempotencyKey: `live-${decision_key()}`,
+      },
+    });
+    if (withReview) {
+      await prisma.decisionReview.create({ data: { workspaceId: workspace.id, decisionId: decision.id, reviewerId: sam.id, reviewerLabel: "Sam", requestedByLabel: "Maya", state: "PENDING" } });
+    }
+    return { maya, sam, path: `/workspace/${workspace.id}/decisions/${decision.id}`, base: `/workspace/${workspace.id}` };
+  }
+
+  test("an approval from Home appears on the author's open decision", async ({ browser }) => {
+    const { maya, sam, path } = await proposal(browser, true);
+    await maya.page.goto(path);
+    await waitUntilLive(maya.page);
+    await expect(maya.page.getByText("0 of 1 approved").first()).toBeVisible();
+
+    await sam.page.goto("/workspace");
+    await sam.page.getByRole("button", { name: "Approve Use Vercel Queues" }).click();
+
+    await expectLive(maya.page, async () => {
+      await expect(maya.page.getByText("1 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
+    });
+  });
+
+  test("deleting a proposal tells a teammate who has it open", async ({ browser }) => {
+    const { maya, sam, path } = await proposal(browser, false);
+    await sam.page.goto(path);
+    await waitUntilLive(sam.page);
+    await expect(sam.page.getByRole("heading", { level: 1, name: "Use Vercel Queues" })).toBeVisible();
+
+    await maya.page.goto(path);
+    await maya.page.getByRole("button", { name: "Delete proposal" }).click();
+    await maya.page.getByRole("button", { name: "Delete", exact: true }).click();
+
+    await expectLive(sam.page, async () => {
+      await expect(sam.page.getByRole("alert").getByText("This decision was deleted.")).toBeVisible({ timeout: LIVE_WITHIN });
+    });
+    await expect(sam.page.getByRole("link", { name: "Back to Decisions" })).toBeVisible();
+  });
+});
