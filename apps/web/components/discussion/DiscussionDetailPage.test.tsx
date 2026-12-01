@@ -124,8 +124,10 @@ describe("Discussion detail page", () => {
     const user = userEvent.setup();
     render(view());
     await user.click(screen.getByRole("button", { name: "Simulate nested access denial" }));
-    expect(screen.getByText("Discussion access restricted")).toBeTruthy();
+    // Lost while open (live updates FR-16): said in place, nothing cached shown.
+    expect(screen.getByRole("alert").textContent).toMatch(/You no longer have access to/);
     expect(screen.queryByText("How should first-time setup work?")).toBeNull();
+    expect(screen.queryByText(/How should first-time setup work\?/)).toBeNull();
   });
 
   it("shows a shaped loading state and a safe unavailable state", () => {

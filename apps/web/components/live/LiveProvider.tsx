@@ -15,11 +15,35 @@ import { trpc } from "@/lib/trpc/api-client";
 
 export type LiveStatus = "off" | "connecting" | "live" | "offline" | "reconnecting" | "paused";
 
-type LiveContextValue = { status: LiveStatus; subscribe: (listener: (notice: LiveNotice) => void) => () => void };
+// Something new to tell screen-reader users about (FR-20).
+export type Arrival = { group: "reply" | "notification"; from: string };
 
-const LiveContext = createContext<LiveContextValue>({ status: "off", subscribe: () => () => undefined });
+type LiveContextValue = {
+  status: LiveStatus;
+  subscribe: (listener: (notice: LiveNotice) => void) => () => void;
+  announce: (arrival: Arrival) => void;
+};
+
+const LiveContext = createContext<LiveContextValue>({ status: "off", subscribe: () => () => undefined, announce: () => undefined });
 
 export const useLiveStatus = () => useContext(LiveContext).status;
+export const useLiveAnnounce = () => useContext(LiveContext).announce;
+
+const ANNOUNCE_MS = 1_500;
+
+// One sentence per group for everything that arrived together.
+export function announcementFor(arrivals: Arrival[]): string {
+  const sentences: string[] = [];
+  for (const group of ["reply", "notification"] as const) {
+    const items = arrivals.filter((arrival) => arrival.group === group);
+    if (!items.length) continue;
+    const people = [...new Set(items.map((item) => item.from).filter(Boolean))];
+    const from = people.length === 1 && items.every((item) => item.from) ? ` from ${people[0]}` : "";
+    if (group === "reply") sentences.push(`${items.length} new ${items.length === 1 ? "reply" : "replies"}${from}.`);
+    else sentences.push(items.length === 1 ? `New notification${from}.` : `${items.length} new notifications${from}.`);
+  }
+  return sentences.join(" ");
+}
 
 // Lets a page react to notices beyond refetching (pills, announcements).
 export function useLiveNotices(listener: (notice: LiveNotice) => void) {
@@ -50,6 +74,10 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
   const pending = useRef<LiveNotice[]>([]);
   const timers = useRef<{ flush?: ReturnType<typeof setTimeout>; firstAt?: number; offline?: ReturnType<typeof setTimeout> }>({});
   const restart = useRef<() => void>(() => undefined);
+  const arrivals = useRef<Arrival[]>([]);
+  const announceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [announcement, setAnnouncement] = useState("");
+  const announceRef = useRef<(arrival: Arrival) => void>(() => undefined);
   const wasOffline = useRef(false);
 
   const catchUp = useCallback(() => {
@@ -72,6 +100,7 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
     if (!parsed.success) return;
     const notice = parsed.data;
     for (const listener of listeners.current) listener(notice);
+    if (notice.k === "notification.created" && notice.by !== userId) announceRef.current({ group: "notification", from: "" });
     if (notice.u === userId && RECONNECT_KINDS.has(notice.k)) restart.current();
     pending.current.push(notice);
     const now = Date.now();
@@ -193,8 +222,23 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
     return () => { listeners.current.delete(listener); };
   }, []);
 
-  const value = useMemo(() => ({ status, subscribe }), [status, subscribe]);
-  return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
+  const announce = useCallback((arrival: Arrival) => {
+    arrivals.current.push(arrival);
+    if (announceTimer.current) return;
+    announceTimer.current = setTimeout(() => {
+      setAnnouncement(announcementFor(arrivals.current));
+      arrivals.current = [];
+      announceTimer.current = undefined;
+    }, ANNOUNCE_MS);
+  }, []);
+  useEffect(() => { announceRef.current = announce; }, [announce]);
+  useEffect(() => () => clearTimeout(announceTimer.current), []);
+
+  const value = useMemo(() => ({ status, subscribe, announce }), [status, subscribe, announce]);
+  return <LiveContext.Provider value={value}>
+    {children}
+    <div aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</div>
+  </LiveContext.Provider>;
 }
 
 const COPY: Partial<Record<LiveStatus, string>> = {
