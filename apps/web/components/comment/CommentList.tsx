@@ -21,6 +21,8 @@ import { usePinnedReplies, useSetPin } from "@/hooks/usePins";
 import { SaveButton } from "@/components/common/SaveButton";
 import { useDiscussionReactions } from "@/hooks/useReactions";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { useLiveAnnounce } from "@/components/live/LiveProvider";
+import { newRepliesLabel, useNewItems, useScrollAnchor } from "@/lib/live/useLiveThread";
 import { EditedButton } from "@/components/discussion/EditHistory";
 import { ErrorState } from "@/components/common/StateNotice";
 import { useCommentActions, useCommentList } from "@/hooks/useComment";
@@ -153,7 +155,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
   };
 
   return (
-    <li className="min-w-0" id={`comment-${comment.id}`}>
+    <li className="min-w-0" id={`comment-${comment.id}`} data-live-id={comment.id}>
       <article ref={articleRef} tabIndex={-1} aria-label={`Comment by ${authorName}`} className={`canopy-row -mx-3 min-w-0 rounded-xl px-3 hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus-ring ${comment.depth ? "py-3" : "py-4"}`}>
         <div className="flex min-w-0 items-start gap-3">
           <UserAvatar name={author.avatarName} photo={author.photo} className={comment.depth ? "size-7 text-[10px]" : "size-[34px]"} />
@@ -279,6 +281,17 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
 }
 
 export function CommentList({ discussionId, workspaceId, viewer, query, onAccessDenied }: { discussionId: string; workspaceId: string; viewer: Viewer; query: ReturnType<typeof useCommentList>; onAccessDenied?: () => void }) {
+  // Live updates (FR-14, FR-15, FR-20): keep the reader's place, count new
+  // replies out of sight, and announce replies from others.
+  const listRef = useRef<HTMLDivElement>(null);
+  const announce = useLiveAnnounce();
+  const liveItems = (query.data?.pages.flatMap((page) => page.items) ?? []).map((item) => ({
+    id: item.id, from: resolveUserIdentity(item.author).label, own: Boolean(viewer.id && item.author?.id === viewer.id),
+  }));
+  useScrollAnchor(listRef, query.data);
+  const { unseen, jump } = useNewItems(listRef, liveItems, Boolean(query.data), (arrived) => {
+    for (const item of arrived) announce({ group: "reply", from: item.from });
+  });
   const denied = query.error?.data?.code === "FORBIDDEN" || query.error?.data?.code === "UNAUTHORIZED";
   if (denied) return <ErrorState title="Conversation access restricted" description="You may no longer have access to these comments." />;
   if (query.isLoading && !query.data) return <CommentSkeleton label="Loading comments" />;
@@ -288,7 +301,7 @@ export function CommentList({ discussionId, workspaceId, viewer, query, onAccess
 
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <div>
+    <div ref={listRef} className="[overflow-anchor:none]">
       {query.error && query.data ? <div className="mb-3"><ErrorState title="Could not refresh comments" description="Comments already loaded remain available." onRetry={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())} retrying={query.isFetching} /></div> : null}
       {!items.length && !query.error ? (
         <div className="rounded-2xl border border-dashed border-border px-5 py-7">
@@ -298,6 +311,13 @@ export function CommentList({ discussionId, workspaceId, viewer, query, onAccess
         </div>
       ) : null}
       {items.length ? <ul aria-label="Replies" className="canopy-stagger flex flex-col">{items.map((comment) => <CommentThread key={comment.id} comment={comment} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} onAccessDenied={onAccessDenied} />)}</ul> : null}
+      {unseen.length ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center lg:bottom-[17.5rem]">
+          <button type="button" onClick={jump} className="pointer-events-auto inline-flex min-h-10 items-center gap-2 rounded-full bg-brand-action px-4 text-sm font-semibold text-on-brand-action shadow-float focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
+            <ChevronDown size={16} aria-hidden="true" />{newRepliesLabel(unseen)}
+          </button>
+        </div>
+      ) : null}
       {query.hasNextPage && !query.isFetchNextPageError ? (
         <div className="py-4">
           <Button variant="secondary" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>

@@ -65,3 +65,63 @@ test("marking everything read in one tab clears the unread count in the other", 
 function decision_key() {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
+
+test.describe("a live discussion", () => {
+  async function longDiscussion(browser: import("@playwright/test").Browser) {
+    const sam = await signUp(browser, "Sam");
+    const maya = await signUp(browser, "Maya");
+    const workspace = await sharedWorkspace(sam, maya);
+    const prisma = await db();
+    const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: sam.id, title: "Which queue should notifications use?", body: "BullMQ or Vercel Queues?" } });
+    for (let index = 1; index <= 24; index += 1) {
+      await prisma.comment.create({ data: { workspaceId: workspace.id, discussionId: discussion.id, authorId: sam.id, body: `Earlier point ${index}: the queue needs retries and a dead-letter topic.`, createdAt: new Date(Date.now() - (30 - index) * 60_000) } });
+    }
+    const path = `/workspace/${workspace.id}/discussions/${discussion.id}`;
+    return { sam, maya, path };
+  }
+
+  test("a new reply out of sight shows a pill, keeps Maya's place, draft and focus", async ({ browser }) => {
+    const { sam, maya, path } = await longDiscussion(browser);
+    await maya.page.goto(path);
+    await waitUntilLive(maya.page);
+    const thread = maya.page.getByRole("list", { name: "Replies" });
+    await expect(thread.getByText("Earlier point 24")).toBeAttached();
+    await thread.getByText("Earlier point 6:").scrollIntoViewIfNeeded();
+    const draft = maya.page.getByRole("region", { name: "Add your perspective" }).getByRole("textbox").first();
+    await draft.fill("Half a thought about retries");
+    const before = await maya.page.evaluate(() => window.scrollY);
+
+    await sam.page.goto(path);
+    await sam.page.getByRole("region", { name: "Add your perspective" }).getByRole("textbox").first().fill("Vercel Queues, with a dead-letter topic.");
+    await sam.page.getByRole("button", { name: "Post comment" }).click();
+
+    await expectLive(maya.page, async () => {
+      await expect(maya.page.getByRole("button", { name: "1 new reply from Sam" })).toBeVisible({ timeout: 3_000 });
+    });
+    expect(Math.abs((await maya.page.evaluate(() => window.scrollY)) - before)).toBeLessThanOrEqual(2);
+    await expect(draft).toHaveValue("Half a thought about retries");
+    await expect(draft).toBeFocused();
+
+    await maya.page.getByRole("button", { name: "1 new reply from Sam" }).click();
+    await expect(thread.getByText("Vercel Queues, with a dead-letter topic.")).toBeInViewport();
+    await expect(maya.page.getByRole("button", { name: /new repl/ })).toBeHidden();
+  });
+
+  test("deleting the discussion while Maya reads it keeps her draft", async ({ browser }) => {
+    const { sam, maya, path } = await longDiscussion(browser);
+    await maya.page.goto(path);
+    await waitUntilLive(maya.page);
+    await maya.page.getByRole("region", { name: "Add your perspective" }).getByRole("textbox").first().fill("My unsent reply about retries");
+
+    await sam.page.goto(path);
+    sam.page.on("dialog", (dialog) => void dialog.accept());
+    await sam.page.getByRole("button", { name: "Discussion actions" }).click();
+    await sam.page.getByRole("menuitem", { name: "Delete discussion" }).click();
+
+    await expectLive(maya.page, async () => {
+      await expect(maya.page.getByRole("alert").getByText("This discussion was deleted.")).toBeVisible({ timeout: 3_000 });
+    });
+    await expect(maya.page.getByRole("textbox", { name: "Your unsent reply" })).toHaveValue("My unsent reply about retries");
+    await expect(maya.page.getByRole("link", { name: "Back to Discussions" })).toBeVisible();
+  });
+});
