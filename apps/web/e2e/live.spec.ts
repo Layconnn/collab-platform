@@ -87,14 +87,17 @@ test.describe("a live discussion", () => {
 
   test("a new reply out of sight shows a pill, keeps Maya's place, draft and focus", async ({ browser }) => {
     const { sam, maya, path } = await longDiscussion(browser);
+    // A slow device, where timing problems show (CI runners are slower too).
+    await (await maya.context.newCDPSession(maya.page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await maya.page.goto(path);
     await waitUntilLive(maya.page);
     const thread = maya.page.getByRole("list", { name: "Replies" });
     await expect(thread.getByText("Earlier point 24")).toBeAttached();
-    await thread.getByText("Earlier point 6:").scrollIntoViewIfNeeded();
+    const reading = thread.getByText("Earlier point 6:");
+    await reading.scrollIntoViewIfNeeded();
     const draft = maya.page.getByRole("region", { name: "Add your perspective" }).getByRole("textbox").first();
     await draft.fill("Half a thought about retries");
-    const before = await maya.page.evaluate(() => window.scrollY);
+    const before = (await reading.boundingBox())!.y;
 
     await sam.page.goto(path);
     await sam.page.getByRole("region", { name: "Add your perspective" }).getByRole("textbox").first().fill("Vercel Queues, with a dead-letter topic.");
@@ -103,7 +106,8 @@ test.describe("a live discussion", () => {
     await expectLive(maya.page, async () => {
       await expect(maya.page.getByRole("button", { name: "1 new reply from Sam" })).toBeVisible({ timeout: LIVE_WITHIN });
     });
-    expect(Math.abs((await maya.page.evaluate(() => window.scrollY)) - before)).toBeLessThanOrEqual(2);
+    // The reply Maya was reading stays where it was on screen (FR-14).
+    await expect.poll(async () => Math.abs((await reading.boundingBox())!.y - before), { timeout: 2_000 }).toBeLessThanOrEqual(2);
     await expect(draft).toHaveValue("Half a thought about retries");
     await expect(draft).toBeFocused();
 
@@ -128,5 +132,83 @@ test.describe("a live discussion", () => {
     });
     await expect(maya.page.getByRole("textbox", { name: "Your unsent reply" })).toHaveValue("My unsent reply about retries");
     await expect(maya.page.getByRole("link", { name: "Back to Discussions" })).toBeVisible();
+  });
+});
+
+test.describe("live lists and the overview", () => {
+  async function team(browser: import("@playwright/test").Browser) {
+    const maya = await signUp(browser, "Maya");
+    const sam = await signUp(browser, "Sam");
+    const workspace = await sharedWorkspace(maya, sam);
+    return { maya, sam, workspace, base: `/workspace/${workspace.id}` };
+  }
+
+  test("a new discussion reaches the list; scrolled down, a pill appears and the place is kept", async ({ browser }) => {
+    const { maya, sam, workspace, base } = await team(browser);
+    const prisma = await db();
+    for (let index = 1; index <= 18; index += 1) {
+      await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: `Older question ${index}`, body: "Context.", createdAt: new Date(Date.now() - (40 - index) * 60_000) } });
+    }
+    await sam.page.goto(`${base}/discussions`);
+    await waitUntilLive(sam.page);
+    const list = sam.page.getByRole("list", { name: "Discussions" });
+    const reading = list.getByText("Older question 5", { exact: true });
+    await reading.scrollIntoViewIfNeeded();
+    const before = (await reading.boundingBox())!.y;
+
+    await maya.page.goto(base);
+    await maya.page.getByRole("link", { name: "Start a discussion" }).first().click();
+    const composer = maya.page.getByRole("region", { name: "New discussion" });
+    await composer.getByLabel("Title").fill("Should we add a status page?");
+    await composer.getByLabel("Context").fill("Customers ask when things break.");
+    await composer.getByRole("button", { name: "Publish discussion" }).click();
+
+    await expectLive(sam.page, async () => {
+      await expect(sam.page.getByRole("button", { name: "1 new discussion" })).toBeVisible({ timeout: LIVE_WITHIN });
+    });
+    await expect.poll(async () => Math.abs((await reading.boundingBox())!.y - before), { timeout: 2_000 }).toBeLessThanOrEqual(2);
+    await sam.page.getByRole("button", { name: "1 new discussion" }).click();
+    await expect(list.getByText("Should we add a status page?")).toBeInViewport();
+  });
+
+  test("finalizing a proposal moves it to Decided in a teammate's list", async ({ browser }) => {
+    const { maya, sam, workspace, base } = await team(browser);
+    const prisma = await db();
+    const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "Which queue?", body: "?" } });
+    const decision = await prisma.decision.create({
+      data: {
+        workspaceId: workspace.id, sourceWorkspaceId: workspace.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title,
+        createdById: maya.id, createdByLabel: "Maya", question: "Adopt Playwright", outcome: "One journey per release.", rationale: "Catches what unit tests miss.",
+        idempotencyKey: `live-${decision_key()}`,
+      },
+    });
+    await sam.page.goto(`${base}/decisions`);
+    await waitUntilLive(sam.page);
+    const row = sam.page.getByRole("link", { name: /Adopt Playwright/ });
+    await expect(row).toContainText("Proposal");
+
+    await maya.page.goto(`${base}/decisions/${decision.id}`);
+    await maya.page.getByRole("button", { name: "Finalize decision" }).click();
+    await maya.page.getByRole("button", { name: "Confirm finalization" }).click();
+
+    await expectLive(sam.page, async () => {
+      await expect(row).toContainText("Decided", { timeout: LIVE_WITHIN });
+    });
+  });
+
+  test("a reply shows in a teammate's overview activity", async ({ browser }) => {
+    const { maya, sam, workspace, base } = await team(browser);
+    const prisma = await db();
+    const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "Release checklist", body: "What must be true?" } });
+    await sam.page.goto(base);
+    await waitUntilLive(sam.page);
+
+    await maya.page.goto(`${base}/discussions/${discussion.id}`);
+    await maya.page.getByRole("region", { name: "Add your perspective" }).getByRole("textbox").first().fill("Green CI and a changelog entry.");
+    await maya.page.getByRole("button", { name: "Post comment" }).click();
+
+    await expectLive(sam.page, async () => {
+      await expect(sam.page.getByText(/replied in/).first()).toBeVisible({ timeout: LIVE_WITHIN });
+    });
   });
 });
