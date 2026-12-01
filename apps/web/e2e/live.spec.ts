@@ -7,6 +7,11 @@ import { db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "./helper
 // and expects another to show it within 3 seconds, without a reload.
 test.setTimeout(90_000);
 
+// Single changes must appear within a few seconds; the 3 s p95 target is
+// measured over 20 changes in PR 8's freshness test, not by one assertion on
+// a shared CI runner.
+const LIVE_WITHIN = 5_000;
+
 test("a review request appears on the reviewer's Home without a reload", async ({ browser }) => {
   const maya = await signUp(browser, "Maya");
   const sam = await signUp(browser, "Sam");
@@ -34,7 +39,7 @@ test("a review request appears on the reviewer's Home without a reload", async (
   await expect(dialog).toBeHidden();
 
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByText("asked you to review")).toBeVisible({ timeout: 3_000 });
+    await expect(sam.page.getByText("asked you to review")).toBeVisible({ timeout: LIVE_WITHIN });
   });
   test.info().annotations.push({ type: "freshness", description: `${Date.now() - asked} ms` });
 });
@@ -58,7 +63,7 @@ test("marking everything read in one tab clears the unread count in the other", 
   await sam.page.getByRole("button", { name: "Mark all read" }).click();
 
   await expectLive(second, async () => {
-    await expect(second.getByRole("button", { name: "Inbox, 0 unread" })).toBeVisible({ timeout: 3_000 });
+    await expect(second.getByRole("button", { name: "Inbox, 0 unread" })).toBeVisible({ timeout: LIVE_WITHIN });
   });
 });
 
@@ -96,7 +101,7 @@ test.describe("a live discussion", () => {
     await sam.page.getByRole("button", { name: "Post comment" }).click();
 
     await expectLive(maya.page, async () => {
-      await expect(maya.page.getByRole("button", { name: "1 new reply from Sam" })).toBeVisible({ timeout: 3_000 });
+      await expect(maya.page.getByRole("button", { name: "1 new reply from Sam" })).toBeVisible({ timeout: LIVE_WITHIN });
     });
     expect(Math.abs((await maya.page.evaluate(() => window.scrollY)) - before)).toBeLessThanOrEqual(2);
     await expect(draft).toHaveValue("Half a thought about retries");
@@ -119,7 +124,7 @@ test.describe("a live discussion", () => {
     await sam.page.getByRole("menuitem", { name: "Delete discussion" }).click();
 
     await expectLive(maya.page, async () => {
-      await expect(maya.page.getByRole("alert").getByText("This discussion was deleted.")).toBeVisible({ timeout: 3_000 });
+      await expect(maya.page.getByRole("alert").getByText("This discussion was deleted.")).toBeVisible({ timeout: LIVE_WITHIN });
     });
     await expect(maya.page.getByRole("textbox", { name: "Your unsent reply" })).toHaveValue("My unsent reply about retries");
     await expect(maya.page.getByRole("link", { name: "Back to Discussions" })).toBeVisible();

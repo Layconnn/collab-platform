@@ -39,9 +39,11 @@ function ablyKey() {
   return { key, keyName, secret };
 }
 
+// On per-user (MAU) pricing, requests that do not declare themselves as the
+// server are counted as a user; clientType=server keeps them out of the count.
 async function ablyRequest(path: string, body: unknown, fetcher: typeof fetch) {
   const { key } = ablyKey();
-  const response = await fetcher(`${ABLY_REST}${path}`, {
+  const response = await fetcher(`${ABLY_REST}${path}?clientType=server`, {
     method: "POST",
     headers: { authorization: `Basic ${Buffer.from(key).toString("base64")}`, "content-type": "application/json" },
     body: JSON.stringify(body),

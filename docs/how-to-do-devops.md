@@ -95,7 +95,8 @@ Pages update without a refresh through Ably ([live updates TDD](../apps/web/docu
 - **Without it:** with `LIVE_DRIVER` unset, nothing is published and pages behave as before live updates. Unsetting it is the back-out.
 - **Local and CI:** `LIVE_DRIVER=local` publishes through Redis pub/sub and serves `/api/live/stream` (404 in any other mode).
 - **Removing a member** revokes their Ably tokens at once (`POST /keys/<keyName>/revokeTokens`), so they stop receiving that workspace's notices.
-- **Free-tier headroom:** about 54K messages a month for a team of five against Ably's 6M; check *Reports* in the Ably dashboard if usage climbs. Publishing failures are logged to Sentry (`area: live`) and never fail the change.
+- **Per-user (MAU) pricing:** the Ably account is billed by monthly active users. Browsers must use `@ably/pubsub-device` (3.0+); the classic `ably` package is refused with error 40168. Each token carries the member's `clientId`, so one member is one MAU however many tabs or devices they use. Server REST calls send `clientType=server`, which keeps them out of the count.
+- **Free-tier headroom:** 500 MAUs, 6M messages, 500 concurrent connections and 500 channels a month. A team of five is 5 MAUs and about 54K messages. Check *Reports* in the Ably dashboard if usage climbs. Publishing failures are logged to Sentry (`area: live`) and never fail the change.
 
 ## Changing an email address
 

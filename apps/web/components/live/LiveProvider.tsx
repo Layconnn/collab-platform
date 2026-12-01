@@ -151,9 +151,11 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
         transport = { close: () => source.close() };
         return;
       }
-      const { Realtime } = await import("ably");
+      // Accounts on Ably's per-user (MAU) pricing must use the device library
+      // in browsers; tokens carry the member's clientId (one MAU per member).
+      const { createClient } = await import("@ably/pubsub-device");
       if (cancelled) return;
-      const client = new Realtime({
+      const client = createClient({
         authCallback: (_params, callback) => {
           utilsRef.current.client.live.token.query()
             .then((next) => (next.driver === "ably" ? callback(null, next.tokenRequest) : callback("Live updates are off.", null)))

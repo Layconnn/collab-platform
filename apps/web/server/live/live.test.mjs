@@ -101,15 +101,15 @@ test("activity records map to notices with the ids pages need", () => {
     { k: "workspace.created", w: "w", by: "a", u: "a" });
 });
 
-test("the Ably driver publishes one batch request and revokes by client id", async () => {
+test("the Ably driver publishes one batch request and revokes by client id, declared as the server", async () => {
   const calls = [];
   const driver = createAblyDriver(async (url, init) => { calls.push({ url, init }); return new Response("{}", { status: 201 }); });
   await driver.publish([{ channel: "ws:w1", notices: [{ k: "comment.created", w: "w1", at: 1 }] }]);
   await driver.revokeUser("u9");
-  assert.equal(calls[0].url, "https://rest.ably.io/messages");
+  assert.equal(calls[0].url, "https://rest.ably.io/messages?clientType=server");
   assert.equal(calls[0].init.headers.authorization, `Basic ${Buffer.from("appId.keyId:not-a-real-secret").toString("base64")}`);
   assert.deepEqual(JSON.parse(calls[0].init.body), [{ channels: ["ws:w1"], messages: [{ name: "change", data: JSON.stringify({ k: "comment.created", w: "w1", at: 1 }) }] }]);
-  assert.equal(calls[1].url, "https://rest.ably.io/keys/appId.keyId/revokeTokens");
+  assert.equal(calls[1].url, "https://rest.ably.io/keys/appId.keyId/revokeTokens?clientType=server");
   assert.deepEqual(JSON.parse(calls[1].init.body), { targets: ["clientId:u9"] });
   const failing = createAblyDriver(async () => new Response("no", { status: 401 }));
   await assert.rejects(failing.publish([{ channel: "ws:w1", notices: [] }]), /401/);

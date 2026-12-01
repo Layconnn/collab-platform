@@ -11,6 +11,15 @@ function itemsIn(container: HTMLElement) {
   return [...container.querySelectorAll<HTMLElement>("[data-live-id]")];
 }
 
+// Where an element sits in the window, from layout alone: replies animate in
+// with a small transform, which getBoundingClientRect would include and
+// which would then be "corrected" once the animation ends.
+function layoutTop(element: HTMLElement) {
+  let top = 0;
+  for (let node: HTMLElement | null = element; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
+  return top - window.scrollY;
+}
+
 // Remembers the first item visible at the top of the window and, after the
 // list re-renders, scrolls by however much that item moved, so content added
 // or removed above never moves what you are reading.
@@ -24,8 +33,8 @@ export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, ver
       frame = requestAnimationFrame(() => {
         const container = containerRef.current;
         if (!container) return;
-        const first = itemsIn(container).find((element) => element.getBoundingClientRect().bottom > 0);
-        anchor.current = first ? { id: first.dataset.liveId!, top: first.getBoundingClientRect().top } : null;
+        const first = itemsIn(container).find((element) => layoutTop(element) + element.offsetHeight > 0);
+        anchor.current = first ? { id: first.dataset.liveId!, top: layoutTop(first) } : null;
       });
     };
     record();
@@ -36,15 +45,28 @@ export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, ver
     };
   }, [containerRef]);
 
-  useLayoutEffect(() => {
+  const restore = useCallback(() => {
     const container = containerRef.current;
     const saved = anchor.current;
     if (!container || !saved) return;
     const element = container.querySelector<HTMLElement>(`[data-live-id="${CSS.escape(saved.id)}"]`);
     if (!element) return;
-    const moved = element.getBoundingClientRect().top - saved.top;
+    const moved = layoutTop(element) - saved.top;
     if (Math.abs(moved) >= 1) window.scrollBy(0, moved);
-  }, [containerRef, version]);
+  }, [containerRef]);
+
+  // After the list re-renders with new data.
+  useLayoutEffect(restore, [restore, version]);
+
+  // And whenever the thread changes size later (an image or avatar loading,
+  // text wrapping after fonts load), which a data change alone would miss.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => restore());
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [containerRef, restore]);
 }
 
 export type NewItem = { id: string; from: string; own: boolean };

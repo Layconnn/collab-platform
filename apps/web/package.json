@@ -47,6 +47,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@ably/pubsub-device": "^3.3.0",
     "@chakra-ui/react": "^3.38.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
@@ -61,7 +62,6 @@
     "@trpc/react-query": "^11.28.3",
     "@trpc/server": "^11.31.1",
     "@vercel/queue": "^0.11.0",
-    "ably": "^2.30.0",
     "argon2": "^0.41.1",
     "aws4fetch": "^1.0.20",
     "bullmq": "^5.81.6",
