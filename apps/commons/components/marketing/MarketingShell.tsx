@@ -6,11 +6,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { PublicThemeControl } from "@/components/theme/PublicThemeControl";
+import { navbarNext, type NavbarState } from "@/lib/motion";
 
 // The layout every landing page shares (landing pages and liquid glass PRD,
-// FR-1 and FR-2): a navbar with no glass behind it whose active page sits on
-// a liquid glass pill, a footer with every page, and a short content fade
-// between pages.
+// FR-1 and FR-2): a navbar on liquid glass whose active page sits on a glass
+// pill, that slides away while you scroll down and back when you scroll up
+// (landing motion FRD, FR-11 to FR-13), a footer with every page, and a
+// short content fade between pages.
 
 export const MARKETING_LINKS = [
   { label: "Product", href: "/features" },
@@ -78,8 +80,7 @@ function NavLinks({ pathname }: { pathname: string }) {
   </ul>;
 }
 
-function MobileMenu({ pathname }: { pathname: string }) {
-  const [open, setOpen] = useState(false);
+function MobileMenu({ pathname, open, setOpen }: { pathname: string; open: boolean; setOpen: (open: boolean | ((open: boolean) => boolean)) => void }) {
   const [closedFor, setClosedFor] = useState(pathname);
   // Close after navigating.
   if (closedFor !== pathname) { setClosedFor(pathname); setOpen(false); }
@@ -88,7 +89,7 @@ function MobileMenu({ pathname }: { pathname: string }) {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, setOpen]);
   return <div className="md:hidden">
     <button type="button" aria-expanded={open} aria-controls="mk-menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((value) => !value)}
       className="glass grid size-10 place-items-center rounded-full text-[var(--mk-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
@@ -105,22 +106,64 @@ function MobileMenu({ pathname }: { pathname: string }) {
   </div>;
 }
 
+// Hides the navbar while scrolling down and shows it on the way back up.
+// Reads the scroll position once per frame; the slide itself is CSS.
+function useHideOnScroll(menuOpen: boolean) {
+  const headerRef = useRef<HTMLElement>(null);
+  const [state, setState] = useState<NavbarState>("shown");
+  const focusInside = useRef(false);
+  const menu = useRef(menuOpen);
+  const previousY = useRef(0);
+
+  useEffect(() => {
+    menu.current = menuOpen;
+  }, [menuOpen]);
+
+  useEffect(() => {
+    let frame = 0;
+    previousY.current = window.scrollY;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      setState((current) => navbarNext(current, { y, previousY: previousY.current, menuOpen: menu.current, focusInside: focusInside.current }));
+      previousY.current = y;
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const header = headerRef.current;
+    const onFocusIn = () => { focusInside.current = true; setState("shown"); };
+    const onFocusOut = (event: FocusEvent) => { if (!header?.contains(event.relatedTarget as Node | null)) focusInside.current = false; };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    header?.addEventListener("focusin", onFocusIn);
+    header?.addEventListener("focusout", onFocusOut);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      header?.removeEventListener("focusin", onFocusIn);
+      header?.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
+
+  return { headerRef, hidden: state === "hidden" && !menuOpen };
+}
+
 export function MarketingShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  return <div className="relative min-h-dvh min-w-0 overflow-x-clip bg-[var(--mk-bg)] text-[var(--mk-ink)]">
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { headerRef, hidden } = useHideOnScroll(menuOpen);
+  return <div className="mk-shell relative min-h-dvh min-w-0 overflow-x-clip bg-[var(--mk-bg)] text-[var(--mk-ink)]">
     <a href="#main-content" className="sr-only z-50 rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[1100px] overflow-hidden">
       <span className="mk-light -left-32 -top-40 size-[620px] bg-[radial-gradient(circle,var(--mk-light-1)_0%,transparent_70%)] opacity-55" />
       <span className="mk-light -right-32 top-28 size-[520px] bg-[radial-gradient(circle,var(--mk-light-2)_0%,transparent_70%)] opacity-40 [animation-duration:26s]" />
     </div>
-    <header className="sticky top-0 z-30 px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="relative mx-auto flex max-w-[1180px] items-center gap-3 py-1.5 pl-2 pr-1.5">
+    <header ref={headerRef} data-hidden={hidden ? "true" : "false"} className="mk-navbar sticky top-0 z-30 px-3 pt-3 sm:px-4 sm:pt-4">
+      <div data-testid="navbar-bar" className="glass relative mx-auto flex max-w-[1180px] items-center gap-3 rounded-full py-1.5 pl-3 pr-1.5">
         <div className="mr-auto"><Brand /></div>
         <nav aria-label="Site"><NavLinks pathname={pathname} /></nav>
         <div className="flex items-center gap-1.5">
           <Link href="/login" className="hidden rounded-full px-4 py-2 text-sm font-semibold text-[var(--mk-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:block">Sign in</Link>
           <Link href="/register" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--mk-ink)] px-4 py-2 text-sm font-semibold text-[var(--mk-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">Get started<ArrowRight size={15} aria-hidden="true" className="hidden sm:block" /></Link>
-          <MobileMenu pathname={pathname} />
+          <MobileMenu pathname={pathname} open={menuOpen} setOpen={setMenuOpen} />
         </div>
       </div>
     </header>

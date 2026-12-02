@@ -40,3 +40,19 @@ export function scrollPageBy(distance: number) {
   pageScroller.resize();
   pageScroller.scrollTo(pageScroller.actualScroll + distance, { immediate: true });
 }
+
+// The landing navbar (landing motion FRD, FR-11 and FR-12): always shown near
+// the top, while its menu is open or while focus is inside it; hidden after
+// scrolling down more than 8 px; shown again after scrolling up more than
+// 4 px. Smaller moves keep the current state, so a shaky trackpad does not
+// make it flicker.
+export type NavbarState = "shown" | "hidden";
+export const NAVBAR_TOP = 80;
+
+export function navbarNext(state: NavbarState, input: { y: number; previousY: number; menuOpen: boolean; focusInside: boolean }): NavbarState {
+  if (input.y <= NAVBAR_TOP || input.menuOpen || input.focusInside) return "shown";
+  const moved = input.y - input.previousY;
+  if (moved > 8) return "hidden";
+  if (moved < -4) return "shown";
+  return state;
+}

@@ -3,7 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "./helpers/live";
 
 // Landing motion FRD: eased scrolling (FR-9), a pointer on every clickable
-// control (FR-10), and the calm version under reduced motion (FR-14).
+// control (FR-10), the hiding glass navbar (FR-11 to FR-13), and the calm
+// version under reduced motion (FR-14).
 
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.2.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });
 
@@ -65,4 +66,53 @@ test("with reduced motion, scrolling is the browser's own", async ({ page }) => 
   await page.goto("/");
   await page.waitForTimeout(300);
   await expect(page.locator("html.lenis")).toHaveCount(0);
+});
+
+const navbar = (page: Page) => page.locator("header.mk-navbar");
+const onGlass = (page: Page) => page.getByTestId("navbar-bar").evaluate((bar) => {
+  const style = getComputedStyle(bar);
+  const blur = style.backdropFilter || (style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter;
+  return Boolean(blur && blur !== "none") || style.backgroundColor !== "rgba(0, 0, 0, 0)";
+});
+
+test("the navbar slides away while scrolling down and returns on glass when scrolling up", async ({ page }) => {
+  await page.goto("/features");
+  await expect(navbar(page)).toHaveAttribute("data-hidden", "false");
+  expect(await onGlass(page)).toBe(true);
+
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, 900);
+  await expect(navbar(page)).toHaveAttribute("data-hidden", "true");
+  await expect.poll(() => navbar(page).evaluate((header) => header.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+
+  await page.mouse.wheel(0, -200);
+  await expect(navbar(page)).toHaveAttribute("data-hidden", "false");
+  await expect.poll(() => navbar(page).evaluate((header) => header.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+  expect(await onGlass(page)).toBe(true);
+});
+
+test("the navbar comes back for the keyboard and stays while its menu is open", async ({ page }) => {
+  await page.goto("/features");
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, 900);
+  await expect(navbar(page)).toHaveAttribute("data-hidden", "true");
+  await page.getByRole("link", { name: "Commons home" }).first().focus();
+  await expect(navbar(page)).toHaveAttribute("data-hidden", "false");
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.mouse.move(200, 600);
+  await page.mouse.wheel(0, 900);
+  await page.waitForTimeout(400);
+  await expect(navbar(page)).toHaveAttribute("data-hidden", "false");
+});
+
+test("with reduced motion, the navbar still hides but does not slide", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/features");
+  expect(await navbar(page).evaluate((header) => parseFloat(getComputedStyle(header).transitionDuration))).toBeLessThan(0.01);
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, 900);
+  await expect(navbar(page)).toHaveAttribute("data-hidden", "true");
 });
