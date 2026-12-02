@@ -703,6 +703,19 @@ select:not([multiple]):not([size]) {
 /* The navbar's active pill: it slides (transform and width) and stretches like
    liquid on the way (the inner layer's scale), in about 240 ms. */
 .mk-pill { transition: transform 240ms cubic-bezier(0.7, 0, 0.2, 1), width 240ms cubic-bezier(0.7, 0, 0.2, 1); }
+
+/* The navbar slides away while reading down and back on the way up (landing
+   motion FRD, FR-11); with reduced motion it simply appears and disappears.
+   Anchors and focused elements leave room for it (WCAG 2.4.11). */
+.mk-navbar {
+  transition: transform 240ms var(--ease-out-soft);
+}
+.mk-navbar[data-hidden="true"] {
+  transform: translateY(calc(-100% - 16px));
+}
+html:has(.mk-shell) {
+  scroll-padding-top: 88px;
+}
 .mk-pill-liquid { animation: mk-liquid 240ms cubic-bezier(0.7, 0, 0.2, 1); }
 @keyframes mk-liquid {
   0% { transform: scale(1, 1); }
@@ -717,7 +730,7 @@ select:not([multiple]):not([size]) {
 }
 @media (prefers-reduced-motion: reduce) {
   .mk-light, .mk-pill-liquid, .mk-page-enter { animation: none; }
-  .mk-pill { transition: none; }
+  .mk-pill, .mk-navbar { transition: none; }
 }
 :root[data-motion="reduce"] .mk-light, :root[data-motion="reduce"] .mk-pill-liquid, :root[data-motion="reduce"] .mk-page-enter { animation: none; }
-:root[data-motion="reduce"] .mk-pill { transition: none; }
+:root[data-motion="reduce"] .mk-pill, :root[data-motion="reduce"] .mk-navbar { transition: none; }
