@@ -45,9 +45,10 @@ describe("motion preferences", () => {
     scrollPageBy(40);
     expect(scrollBy).toHaveBeenCalledWith(0, 40);
 
-    const scroller = { scroll: 100, scrollTo: vi.fn() };
+    const scroller = { actualScroll: 100, resize: vi.fn(), scrollTo: vi.fn() };
     setPageScroller(scroller);
     scrollPageBy(40);
+    expect(scroller.resize).toHaveBeenCalled();
     expect(scroller.scrollTo).toHaveBeenCalledWith(140, { immediate: true });
   });
 });

@@ -4,6 +4,14 @@ import { useEffect } from "react";
 import Lenis from "lenis";
 import { motionAllowed, setPageScroller, subscribeMotion } from "@/lib/motion";
 
+// Keys the browser scrolls the page with. Pressing one cancels any ease in
+// progress, or the ease would pull the page back from where the key took it.
+const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+
+function typingIn(target: EventTarget | null) {
+  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+}
+
 // Eases mouse-wheel and trackpad scrolling of the page (landing motion FRD,
 // FR-9). Touch, the keyboard, the scrollbar and find-in-page stay native,
 // panels that scroll on their own scroll natively, and nothing runs when
@@ -12,6 +20,10 @@ export function SmoothScroll() {
   useEffect(() => {
     let lenis: Lenis | null = null;
     let frame = 0;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (lenis && SCROLL_KEYS.has(event.key) && !typingIn(event.target)) lenis.scrollTo(lenis.actualScroll, { immediate: true });
+    };
 
     const stop = () => {
       cancelAnimationFrame(frame);
@@ -42,8 +54,10 @@ export function SmoothScroll() {
     };
 
     start();
+    window.addEventListener("keydown", onKeyDown, { capture: true });
     const unsubscribe = subscribeMotion(() => (motionAllowed() ? start() : stop()));
     return () => {
+      window.removeEventListener("keydown", onKeyDown, { capture: true });
       unsubscribe();
       stop();
     };

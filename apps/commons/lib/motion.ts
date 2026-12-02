@@ -26,7 +26,7 @@ export function subscribeMotion(callback: () => void) {
 // The page-level smooth scroller while one is running, so code that moves the
 // page (keeping a reader's place, FR-14 of live updates) moves it through the
 // scroller instead of fighting it.
-type PageScroller = { scroll: number; scrollTo: (target: number, options: { immediate: boolean }) => void };
+type PageScroller = { actualScroll: number; resize: () => void; scrollTo: (target: number, options: { immediate: boolean }) => void };
 let pageScroller: PageScroller | null = null;
 
 export function setPageScroller(scroller: PageScroller | null) {
@@ -34,6 +34,9 @@ export function setPageScroller(scroller: PageScroller | null) {
 }
 
 export function scrollPageBy(distance: number) {
-  if (pageScroller) pageScroller.scrollTo(pageScroller.scroll + distance, { immediate: true });
-  else window.scrollBy(0, distance);
+  if (!pageScroller) return window.scrollBy(0, distance);
+  // The page may have just grown (a new reply above): measure it again, or
+  // the scroller clamps the move to the old height.
+  pageScroller.resize();
+  pageScroller.scrollTo(pageScroller.actualScroll + distance, { immediate: true });
 }
