@@ -1,7 +1,7 @@
 # Investigation: Codebase audit
 
 **Date:** 2026-11-19
-**Scope:** the whole monorepo (`apps/web`, `packages/*`, CI, Docker, documentation) and the Vercel production project `collab-platform-web`.
+**Scope:** the whole monorepo (`apps/commons`, `packages/*`, CI, Docker, documentation) and the Vercel production project `collab-platform-web`.
 
 ## Summary
 

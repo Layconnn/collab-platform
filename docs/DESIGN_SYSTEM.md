@@ -2,7 +2,7 @@
 
 Commons' canonical primary brand color is forest green `#192D20`. It replaces
 `#105D47` as the product's identity color. The single source in the web app is
-`--brand-primary` in `apps/web/styles/globals.css`; Tailwind v4 and Chakra v3
+`--brand-primary` in `apps/commons/styles/globals.css`; Tailwind v4 and Chakra v3
 map to the same semantic CSS variables. Chakra preflight remains disabled.
 
 In light mode, brand marks and primary actions use forest with white text.
@@ -51,12 +51,12 @@ any page added beside them).
    one-line description per category) beside the selected category's grouped
    setting rows, with deeper pages inside that column and a single column on
    phones. See the redesign PRD,
-   [`apps/web/documentation/projects/2026-11-25-dashboard-redesign/PRD.md`](../apps/web/documentation/projects/2026-11-25-dashboard-redesign/PRD.md).
+   [`apps/commons/documentation/projects/2026-11-25-dashboard-redesign/PRD.md`](../apps/commons/documentation/projects/2026-11-25-dashboard-redesign/PRD.md).
 
 ### Canopy tokens and building blocks
 
-Defined in `apps/web/styles/globals.css` (light in `:root`, dark in
-`[data-theme="dark"]`) and named for Tailwind in `apps/web/app/globals.css`.
+Defined in `apps/commons/styles/globals.css` (light in `:root`, dark in
+`[data-theme="dark"]`) and named for Tailwind in `apps/commons/app/globals.css`.
 `components/theme/BrandTokens.test.tsx` checks every text pair below for AA
 contrast in both themes.
 
@@ -75,9 +75,9 @@ contrast in both themes.
 | Overlays | `canopy-scrim` (the layer behind dialogs and the palette, `--scrim`), `canopy-fade`, `canopy-pop` (anything that opens), `canopy-panel` (overlay frames: no focus ring on the frame, its rows show focus) |
 | Form fields | Global in `styles/globals.css` (#193): inputs, textareas and selects never draw an outline (`!outline-none`); focus shows as a `--focus-ring` border and a soft ring, or on the frame for a field marked `canopy-inset`. Every select gets the same chevron (`--select-chevron`), inset by `0.85em` with `2.6em` kept on the right, so it scales with the field. Don't add per-field outline or arrow styles |
 | Changes | `history-removed` and `history-added` (`styles/globals.css`) mark what an edit removed and added: line-through or underline plus a tint of `--danger` or `--success`, on `<del>` and `<ins>` with a visually hidden "removed:" or "added:". Compute the parts with `wordDiff` in `lib/word-diff.ts`, which folds short shared words into one removed passage and one added passage (edit history, #201) |
-| Accessibility | `apps/web/e2e/a11y.spec.ts` runs axe (WCAG 2.2 AA) on every signed-in page in light and dark with reduced motion, in CI with the smoke journey (#177). Every page has one `h1` (Settings and Decisions name the page itself when the list column is hidden); headings don't skip levels; muted sidebar text keeps 4.5:1 on hover and active rows (`BrandTokens.test.tsx`). A new page joins the list in that spec |
+| Accessibility | `apps/commons/e2e/a11y.spec.ts` runs axe (WCAG 2.2 AA) on every signed-in page in light and dark with reduced motion, in CI with the smoke journey (#177). Every page has one `h1` (Settings and Decisions name the page itself when the list column is hidden); headings don't skip levels; muted sidebar text keeps 4.5:1 on hover and active rows (`BrandTokens.test.tsx`). A new page joins the list in that spec |
 
-Building blocks in `apps/web/components/ui/`: `Button` and `ButtonLink`
+Building blocks in `apps/commons/components/ui/`: `Button` and `ButtonLink`
 (primary, secondary, ghost, danger), `PageIntro` (the standard page header),
 `StatusPill`, `CountBadge`, `LiveDot`, `SectionLabel`, `Kbd`, `Card`,
 `ContextPanel`, `SegmentedControl`, `AvatarStack`, `TableFrame` and

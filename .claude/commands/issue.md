@@ -2,7 +2,7 @@
 
 Every pull request starts from a GitHub issue. Use this before writing code for a new task. `$ARGUMENTS` describes the task; ask if it does not say what changes and why.
 
-1. **Draft the issue.** Title in product language, the same form as a pull request title without the number: `Commons: <Subdomain>: <task>` or `Platform: <Subdomain>: <task>` (subdomains from `apps/web/documentation/ARCHITECTURE-commons.md`). Body follows the matching template in `.github/ISSUE_TEMPLATE/` (feature, bug or chore): goal, testable acceptance criteria, notes. Label: `enhancement`, `bug`, `chore` or `documentation`.
+1. **Draft the issue.** Title in product language, the same form as a pull request title without the number: `Commons: <Subdomain>: <task>` or `Platform: <Subdomain>: <task>` (subdomains from `apps/commons/documentation/ARCHITECTURE-commons.md`). Body follows the matching template in `.github/ISSUE_TEMPLATE/` (feature, bug or chore): goal, testable acceptance criteria, notes. Label: `enhancement`, `bug`, `chore` or `documentation`.
 2. **Check for duplicates:** `gh issue list --state open --search "<key words>"`. If one exists, use it instead.
 3. **Create it** with `gh issue create --title ... --body-file <file> --label <label>`. Read the number from `gh issue list --limit 1` if the URL is not printed.
 4. **Put it on the board** (Commons, project 1) and mark it In Progress:

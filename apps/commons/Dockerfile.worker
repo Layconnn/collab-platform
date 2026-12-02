@@ -1,0 +1,17 @@
+FROM node:24-slim
+
+WORKDIR /workspace
+RUN corepack enable
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
+COPY apps/commons/package.json apps/commons/package.json
+COPY apps/commons/prisma apps/commons/prisma
+COPY apps/commons/prisma.config.ts apps/commons/prisma.config.ts
+COPY packages packages
+RUN DATABASE_URL=postgresql://local:local@127.0.0.1:5432/build_only pnpm install --frozen-lockfile
+
+COPY apps/commons apps/commons
+RUN DATABASE_URL=postgresql://local:local@127.0.0.1:5432/build_only pnpm --filter commons exec prisma generate
+
+WORKDIR /workspace/apps/commons
+CMD ["pnpm", "run", "worker:notifications"]

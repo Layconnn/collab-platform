@@ -1,15 +1,15 @@
 # Commons Architecture
 
-Commons is a modular monolith: one Next.js 16 App Router application (`apps/web`) that serves the pages and a single tRPC API, backed by PostgreSQL (Prisma 7), Redis and a notification queue. Shared Zod schemas live in `packages/validators`.
+Commons is a modular monolith: one Next.js 16 App Router application (`apps/commons`) that serves the pages and a single tRPC API, backed by PostgreSQL (Prisma 7), Redis and a notification queue. Shared Zod schemas live in `packages/validators`.
 
 ## System Boundary
 
 | Inside Commons | Outside Commons |
 | --- | --- |
-| Pages and client components under `apps/web/app` and `apps/web/components` | Vercel hosting, its Functions runtime and Vercel Queues |
-| The tRPC API at `/api/trpc` and its routers, services and middleware under `apps/web/server` | Managed PostgreSQL and Redis providers |
+| Pages and client components under `apps/commons/app` and `apps/commons/components` | Vercel hosting, its Functions runtime and Vercel Queues |
+| The tRPC API at `/api/trpc` and its routers, services and middleware under `apps/commons/server` | Managed PostgreSQL and Redis providers |
 | The notification consumer at `/api/queues/notifications` and the BullMQ worker | Sentry (optional, when `SENTRY_DSN` is set) |
-| The Prisma schema and migrations under `apps/web/prisma` | GitHub Actions CI |
+| The Prisma schema and migrations under `apps/commons/prisma` | GitHub Actions CI |
 
 Every request follows the same path: client hook → tRPC route → `protectedProcedure` (authentication, CSRF) → per-route rate limit → Zod input → service (membership and role check, Prisma, Redis cache) → optional notification job.
 
@@ -21,7 +21,7 @@ This diagram is the living picture of Commons. Update it in the same pull reques
 flowchart TB
   UI["Browser<br/>Next.js pages and components<br/>React Query (server state) · Zustand (UI state)"]
 
-  subgraph Vercel["Vercel · apps/web"]
+  subgraph Vercel["Vercel · apps/commons"]
     direction TB
     TRPC["/api/trpc · tRPC routers"]
     MW["protectedProcedure<br/>access token or session refresh · CSRF<br/>per-route rate limit · Zod input"]

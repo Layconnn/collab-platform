@@ -1,6 +1,6 @@
 # Commons
 
-Read [`docs/AGENTS.md`](docs/AGENTS.md) and the [Commons spec map](apps/web/documentation/commons-spec-map.md) before planning changes. Source code and tests are authoritative over documents.
+Read [`docs/AGENTS.md`](docs/AGENTS.md) and the [Commons spec map](apps/commons/documentation/commons-spec-map.md) before planning changes. Source code and tests are authoritative over documents.
 
 ## Working rules
 

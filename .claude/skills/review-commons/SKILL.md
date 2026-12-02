@@ -9,7 +9,7 @@ allowed-tools: Read, Grep, Glob, Bash(gh pr diff*), Bash(gh pr view*), Bash(git 
 
 Review the target in `$ARGUMENTS`: a pull request number (`gh pr diff <n>`), a branch (`git diff dev...<branch>`), or paths. With no argument, review `git diff dev...HEAD`.
 
-Read [`apps/web/documentation/ARCHITECTURE-commons.md`](../../../apps/web/documentation/ARCHITECTURE-commons.md) first to place each change in its subdomain.
+Read [`apps/commons/documentation/ARCHITECTURE-commons.md`](../../../apps/commons/documentation/ARCHITECTURE-commons.md) first to place each change in its subdomain.
 
 ## Checklist
 
@@ -25,7 +25,7 @@ Report a finding only when the diff actually violates a rule; cite `file:line`.
 8. **Notifications.** Enqueue failures never fail the user's write; jobs carry a stable dedupe key.
 9. **Migrations.** Schema changes ship with a migration whose SQL matches `schema.prisma`; constraints Prisma cannot express are written in SQL and commented.
 10. **Tests.** Behavior changes have tests in the matching suite (`server/**/*.test.mjs`, `components/**/*.test.tsx`); security rules have a negative test.
-11. **Documentation.** New subdomains, environment variables or operational steps are reflected in `apps/web/documentation/` or `docs/`.
+11. **Documentation.** New subdomains, environment variables or operational steps are reflected in `apps/commons/documentation/` or `docs/`.
 
 ## Output
 
