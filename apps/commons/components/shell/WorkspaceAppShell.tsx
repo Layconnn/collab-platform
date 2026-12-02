@@ -17,6 +17,7 @@ import { isMacPlatform } from "@/components/command/commandItems";
 import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { useAuth } from "@/hooks/useAuth";
+import { SmoothScroll } from "@/components/common/SmoothScroll";
 import { useWorkspaceDetail, useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { useUiStore } from "@/stores/ui.store";
 
@@ -248,6 +249,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <PreferencesSync workspaceId={visibleWorkspaceId} />
+      <SmoothScroll />
 
       <aside
         aria-label="Application sidebar"

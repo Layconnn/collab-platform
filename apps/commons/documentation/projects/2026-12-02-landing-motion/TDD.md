@@ -205,9 +205,9 @@ No data, network calls or new third parties at runtime: Lenis is bundled from np
 
 | PR | Title | Covers |
 | --- | --- | --- |
-| 1 | Platform: Design System: pointer cursor on every control and eased scrolling (FR-9, FR-10) | FR-9, FR-10, FR-16, `lib/motion.ts` (`motionAllowed`), `SmoothScroll`, `data-lenis-prevent` audit, `useScrollAnchor` helper |
-| 2 | Commons: Landing: a navbar that hides on scroll, always on glass (FR-11) | FR-11, FR-12, FR-13, `navbarNext`, scroll padding |
-| 3 | Commons: Landing: sections enter as you scroll (FR-1) | FR-1, FR-2, FR-3, FR-6, FR-14, FR-15, `MotionRoot` |
-| 4 | Commons: Landing: screenshots and cards respond to the pointer, with more glass (FR-4) | FR-4, FR-5, FR-7, FR-8, NFR-4 check, canvas boards |
+| 1 (#293) | Platform: Design System: pointer cursor on every control and eased scrolling (FR-9, FR-10) | FR-9, FR-10, FR-16, `lib/motion.ts` (`motionAllowed`), `SmoothScroll`, `data-lenis-prevent` audit, `useScrollAnchor` helper |
+| 2 (#294) | Commons: Landing: a navbar that hides on scroll, always on glass (FR-11) | FR-11, FR-12, FR-13, `navbarNext`, scroll padding |
+| 3 (#295) | Commons: Landing: sections enter as you scroll (FR-1) | FR-1, FR-2, FR-3, FR-6, FR-14, FR-15, `MotionRoot` |
+| 4 (#296) | Commons: Landing: screenshots and cards respond to the pointer, with more glass (FR-4) | FR-4, FR-5, FR-7, FR-8, NFR-4 check, canvas boards |
 
-Issue numbers are added after approval.
+Approved by the author on 2026-12-02; issues #293 to #296.
