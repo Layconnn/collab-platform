@@ -3,8 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "./helpers/live";
 
 // Landing motion FRD: eased scrolling (FR-9), a pointer on every clickable
-// control (FR-10), the hiding glass navbar (FR-11 to FR-13), and the calm
-// version under reduced motion (FR-14).
+// control (FR-10), the hiding glass navbar (FR-11 to FR-13), sections that
+// enter as they scroll in (FR-1 to FR-3, FR-15), and the calm version under
+// reduced motion (FR-14).
 
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.2.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });
 
@@ -115,4 +116,56 @@ test("with reduced motion, the navbar still hides but does not slide", async ({ 
   await page.mouse.move(700, 400);
   await page.mouse.wheel(0, 900);
   await expect(navbar(page)).toHaveAttribute("data-hidden", "true");
+});
+
+// Opacity of every tagged element whose box is on screen.
+const onScreenOpacity = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-reveal], [data-reveal-stagger] > *")]
+  .filter((element) => { const box = element.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0 && box.height > 0; })
+  .map((element) => Number(getComputedStyle(element).opacity)));
+
+test("nothing in the first screen waits to appear, at any width", async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const width of [1440, 834, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of LANDING) {
+      await page.goto(path);
+      await page.waitForTimeout(1_200);
+      const hidden = (await onScreenOpacity(page)).filter((opacity) => opacity < 1);
+      expect(hidden, `${path} at ${width}px`).toEqual([]);
+    }
+  }
+});
+
+test("a section below the first screen enters once as it scrolls in, its cards one after another", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html.mk-motion")).toHaveCount(1);
+  const below = page.locator("[data-reveal]:not(.is-in)").first();
+  await expect(below).toHaveCSS("opacity", "0");
+  await below.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await expect(below).toHaveClass(/is-in/);
+  await expect(below).toHaveCSS("opacity", "1");
+
+  const delays = await page.locator("[data-reveal-stagger]").first().evaluate((list) => [...list.children].map((item) => parseFloat(getComputedStyle(item).transitionDelay) * 1000));
+  for (let index = 1; index < delays.length; index += 1) expect(delays[index]! - delays[index - 1]!).toBeLessThanOrEqual(70);
+  expect(Math.max(...delays)).toBeLessThanOrEqual(350);
+
+  // Scrolled away and back, it stays in.
+  await page.evaluate(() => scrollTo(0, 0));
+  await below.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await expect(below).toHaveCSS("opacity", "1");
+});
+
+test("with reduced motion or without JavaScript, every section is simply there", async ({ page, browser }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("html.mk-motion")).toHaveCount(0);
+
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  for (const path of LANDING) {
+    await plain.goto(path);
+    const faded = await plain.evaluate(() => [...document.querySelectorAll("main section, main > *")].filter((element) => getComputedStyle(element).opacity !== "1").length);
+    expect(faded, path).toBe(0);
+  }
+  await context.close();
 });

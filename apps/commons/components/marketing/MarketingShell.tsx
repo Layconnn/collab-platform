@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { MotionRoot } from "@/components/marketing/MotionRoot";
 import { PublicThemeControl } from "@/components/theme/PublicThemeControl";
 import { navbarNext, type NavbarState } from "@/lib/motion";
 
@@ -162,12 +163,13 @@ export function MarketingShell({ children }: { children: ReactNode }) {
         <nav aria-label="Site"><NavLinks pathname={pathname} /></nav>
         <div className="flex items-center gap-1.5">
           <Link href="/login" className="hidden rounded-full px-4 py-2 text-sm font-semibold text-[var(--mk-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:block">Sign in</Link>
-          <Link href="/register" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--mk-ink)] px-4 py-2 text-sm font-semibold text-[var(--mk-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">Get started<ArrowRight size={15} aria-hidden="true" className="hidden sm:block" /></Link>
+          <Link href="/register" className="mk-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--mk-ink)] px-4 py-2 text-sm font-semibold text-[var(--mk-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">Get started<ArrowRight size={15} aria-hidden="true" className="hidden sm:block" /></Link>
           <MobileMenu pathname={pathname} open={menuOpen} setOpen={setMenuOpen} />
         </div>
       </div>
     </header>
     <main id="main-content" key={pathname} className="mk-page-enter relative">{children}</main>
+    <MotionRoot pathname={pathname} />
     <footer className="relative mt-28 border-t border-[var(--mk-line)]">
       <div className="mx-auto grid max-w-[1180px] gap-8 px-5 py-12 sm:grid-cols-[1.4fr_repeat(3,1fr)] sm:px-8">
         <div className="col-span-full sm:col-span-1"><Brand /><p className="mt-3.5 max-w-[32ch] text-sm leading-6 text-[var(--mk-muted)]">Where a team&rsquo;s reasoning lives. Built in public, open source under the MIT license.</p></div>

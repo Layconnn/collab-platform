@@ -716,6 +716,37 @@ select:not([multiple]):not([size]) {
 html:has(.mk-shell) {
   scroll-padding-top: 88px;
 }
+
+/* Sections enter as they scroll in, once (landing motion FRD, FR-1, FR-2).
+   MotionRoot adds html.mk-motion only when motion is allowed and after
+   marking what is already on screen, so nothing in the first screen and
+   nothing without JavaScript is ever hidden (FR-3, FR-15). Opacity, never
+   display or visibility, so find-in-page still finds the text. Items in a
+   grid or list follow one another, 60 ms apart, at most 300 ms. */
+@media (prefers-reduced-motion: no-preference) {
+  :root.mk-motion:not([data-motion="reduce"]) [data-reveal] {
+    transition: opacity 560ms var(--ease-out-soft), transform 560ms var(--ease-out-soft);
+  }
+  :root.mk-motion:not([data-motion="reduce"]) [data-reveal]:not(.is-in) {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  :root.mk-motion:not([data-motion="reduce"]) [data-reveal-stagger] > * {
+    transition: opacity 480ms var(--ease-out-soft), transform 480ms var(--ease-out-soft);
+    transition-delay: min(calc(var(--i, 0) * 60ms), 300ms);
+  }
+  :root.mk-motion:not([data-motion="reduce"]) [data-reveal-stagger]:not(.is-in) > * {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  /* A short press on buttons and button-styled links (FR-6). */
+  .mk-press {
+    transition: transform 120ms ease-out;
+  }
+  .mk-press:active {
+    transform: scale(0.97);
+  }
+}
 .mk-pill-liquid { animation: mk-liquid 240ms cubic-bezier(0.7, 0, 0.2, 1); }
 @keyframes mk-liquid {
   0% { transform: scale(1, 1); }

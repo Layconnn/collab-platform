@@ -9,8 +9,8 @@ export const eyebrow = "inline-flex items-center gap-2.5 font-mono text-xs font-
 export const label = "font-mono text-xs font-medium uppercase tracking-[0.12em] text-[var(--mk-faint)]";
 export const wrap = "mx-auto max-w-[1180px] px-5 sm:px-8";
 export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
-export const primary = `inline-flex h-12 items-center gap-2 rounded-full bg-[var(--mk-ink)] px-5 text-[15px] font-semibold text-[var(--mk-bg)] ${focus}`;
-export const secondary = `glass inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold text-[var(--mk-ink)] ${focus}`;
+export const primary = `mk-press inline-flex h-12 items-center gap-2 rounded-full bg-[var(--mk-ink)] px-5 text-[15px] font-semibold text-[var(--mk-bg)] ${focus}`;
+export const secondary = `mk-press glass inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold text-[var(--mk-ink)] ${focus}`;
 
 // A glass card. `compact` drops the icon tile for dense two-column grids;
 // `kicker` is a small coral label above the title (for "Next" items).
