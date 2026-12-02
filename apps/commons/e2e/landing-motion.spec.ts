@@ -4,8 +4,9 @@ import { signUp } from "./helpers/live";
 
 // Landing motion FRD: eased scrolling (FR-9), a pointer on every clickable
 // control (FR-10), the hiding glass navbar (FR-11 to FR-13), sections that
-// enter as they scroll in (FR-1 to FR-3, FR-15), and the calm version under
-// reduced motion (FR-14).
+// enter as they scroll in (FR-1 to FR-3, FR-15), screenshots and cards that
+// answer scroll and the pointer (FR-4, FR-5), the hero light (FR-8), and the
+// calm version under reduced motion (FR-14).
 
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.2.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });
 
@@ -170,4 +171,62 @@ test("with reduced motion or without JavaScript, every section is simply there",
     expect(faded, path).toBe(0);
   }
   await context.close();
+});
+
+test("screenshots drift with scroll and tilt toward the pointer; cards lift and glow", async ({ page }) => {
+  await page.goto("/features");
+  const frame = page.locator("[data-tilt]").first();
+  await frame.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(700);
+
+  // Drift: the outer layer moves with scroll, never more than 24 px.
+  const drift = () => frame.evaluate((element) => new DOMMatrix(getComputedStyle(element.parentElement!).transform).m42);
+  const first = await drift();
+  await page.mouse.move(700, 300);
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(800);
+  const second = await drift();
+  expect(Math.abs(first)).toBeLessThanOrEqual(24);
+  expect(Math.abs(second)).toBeLessThanOrEqual(24);
+
+  // Tilt: at most 4° toward the pointer, back at rest after leaving.
+  const box = (await frame.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.95, box.y + box.height * 0.5);
+  await expect.poll(() => frame.evaluate((element) => parseFloat(element.style.getPropertyValue("--tilt-x")))).toBeGreaterThan(0);
+  expect(await frame.evaluate((element) => Math.abs(parseFloat(element.style.getPropertyValue("--tilt-x"))))).toBeLessThanOrEqual(4);
+  await page.mouse.move(2, 2);
+  await expect.poll(() => frame.evaluate((element) => element.style.getPropertyValue("--tilt-x"))).toBe("");
+
+  // Glow: a card lifts by at most 3 px and its highlight follows the pointer.
+  const card = page.locator("[data-glow]").first();
+  await card.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(1_000);
+  const cardBox = (await card.boundingBox())!;
+  await page.mouse.move(cardBox.x + 30, cardBox.y + 30);
+  await expect.poll(() => card.evaluate((element) => element.style.getPropertyValue("--mx"))).not.toBe("");
+  await expect.poll(() => card.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)).toBeLessThan(0);
+  expect(await card.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)).toBeGreaterThanOrEqual(-3);
+});
+
+test("on a touch screen nothing tilts", async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto("/features");
+  const frame = page.locator("[data-tilt]").first();
+  await frame.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const box = (await frame.boundingBox())!;
+  await page.touchscreen.tap(box.x + box.width * 0.9, box.y + 20);
+  await page.waitForTimeout(300);
+  expect(await frame.evaluate((element) => element.style.getPropertyValue("--tilt-x"))).toBe("");
+  await context.close();
+});
+
+test("the hero light pauses out of view and is the only repeating animation", async ({ page }) => {
+  await page.goto("/");
+  const repeating = () => page.evaluate(() => document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations === Infinity).map((animation) => (animation.effect as KeyframeEffect).target?.className ?? ""));
+  const names = await repeating();
+  expect(names.length).toBeGreaterThan(0);
+  expect(names.every((name) => String(name).includes("mk-light"))).toBe(true);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.locator(".mk-light").first().evaluate((light) => getComputedStyle(light).animationPlayState)).toBe("paused");
 });

@@ -55,7 +55,7 @@ export default function Decisions() {
       <span className={label}>The lifecycle</span>
       <h2 id="lifecycle-title" className={`${h2} mt-3.5`}>From proposal to replacement.</h2>
       <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {LIFECYCLE.map((item, index) => <li key={item.step} className="glass rounded-[22px] p-6">
+        {LIFECYCLE.map((item, index) => <li key={item.step} data-glow className="mk-glow glass rounded-[22px] p-6">
           <span className="font-mono text-xs font-medium tracking-[0.12em] text-[var(--mk-coral)]">0{index + 1}</span>
           <h3 className="mb-1.5 mt-2 text-lg font-semibold">{item.step}</h3>
           <p className="text-[15px] leading-relaxed text-[var(--mk-muted)]">{item.body}</p>

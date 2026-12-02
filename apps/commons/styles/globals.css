@@ -739,6 +739,57 @@ html:has(.mk-shell) {
     opacity: 0;
     transform: translateY(16px);
   }
+  /* Screenshots drift slightly slower than the page (FR-4): at most 24 px,
+     driven by scroll in the compositor, with no script. Browsers without
+     scroll-driven animations simply show no drift. */
+  @supports (animation-timeline: view()) {
+    :root:not([data-motion="reduce"]) .mk-parallax {
+      animation: mk-parallax linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+  /* Screenshots tilt toward the pointer and cards lift with a soft glass
+     highlight under it (FR-5). MotionRoot writes the variables only for a
+     fine pointer that can hover, and only when motion is allowed. */
+  .mk-tilt {
+    transform: perspective(1200px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg));
+    transition: transform 300ms var(--ease-out-soft);
+  }
+  .mk-glow {
+    overflow: hidden;
+    transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+  }
+  .mk-glow::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: -1;
+    width: 280px;
+    height: 280px;
+    margin: -140px 0 0 -140px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--lg-highlight) 0%, transparent 70%);
+    opacity: 0;
+    transform: translate(var(--mx, 50%), var(--my, 50%));
+    transition: opacity 200ms ease-out;
+    pointer-events: none;
+  }
+  .mk-glow:hover,
+  .mk-glow:focus-within {
+    transform: translateY(-3px);
+  }
+  .mk-glow:hover::before,
+  .mk-glow:focus-within::before {
+    opacity: 1;
+  }
+  /* After a grid has entered, its items answer the pointer without the
+     entrance delay. */
+  :root.mk-motion:not([data-motion="reduce"]) [data-reveal-stagger].is-done > * {
+    transition: transform 200ms ease-out, opacity 200ms ease-out, box-shadow 200ms ease-out;
+    transition-delay: 0s;
+  }
   /* A short press on buttons and button-styled links (FR-6). */
   .mk-press {
     transition: transform 120ms ease-out;
@@ -755,6 +806,10 @@ html:has(.mk-shell) {
 }
 /* Page content fades in on navigation (180 ms). */
 .mk-page-enter { animation: mk-page-in 180ms ease-out both; }
+@keyframes mk-parallax {
+  from { transform: translateY(24px); }
+  to { transform: translateY(-24px); }
+}
 @keyframes mk-page-in {
   from { opacity: 0; transform: translate3d(0, 6px, 0); }
   to { opacity: 1; transform: none; }
