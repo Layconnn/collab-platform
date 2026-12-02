@@ -95,12 +95,12 @@ root/
 
 | Directory                  | Purpose                                |
 | -------------------------- | -------------------------------------- |
-| `apps/web`                 | Next.js application with tRPC backends |
-| `apps/web/app`             | App Router pages and layouts           |
-| `apps/web/server`          | Backend services, routers, middleware  |
-| `apps/web/server/api`      | tRPC routers (thin layer)              |
-| `apps/web/server/services` | Business logic (fat layer)             |
-| `apps/web/server/queue`    | BullMQ workers for async jobs          |
+| `apps/commons`                 | Next.js application with tRPC backends |
+| `apps/commons/app`             | App Router pages and layouts           |
+| `apps/commons/server`          | Backend services, routers, middleware  |
+| `apps/commons/server/api`      | tRPC routers (thin layer)              |
+| `apps/commons/server/services` | Business logic (fat layer)             |
+| `apps/commons/server/queue`    | BullMQ workers for async jobs          |
 | `packages/validators`      | Shared Zod validation schemas          |
 
 ---
@@ -167,7 +167,7 @@ docker-compose ps
 2. **Run database migrations**:
 
 ```bash
-cd apps/web
+cd apps/commons
 pnpm exec prisma migrate dev
 ```
 
@@ -182,7 +182,7 @@ pnpm dev
 - **PostgreSQL**: `localhost:5433` (host port; container port 5432; user/password: `postgres`)
 - **Redis**: `localhost:6379`
 - **Next.js App**: `http://localhost:3000`
-- **Prisma Studio**: `pnpm -C apps/web exec prisma studio`
+- **Prisma Studio**: `pnpm -C apps/commons exec prisma studio`
 
 ### Stopping Services
 

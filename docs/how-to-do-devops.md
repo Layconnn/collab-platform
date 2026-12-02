@@ -1,15 +1,15 @@
 # How to Do DevOps
 
-Commons runs on Vercel (project `collab-platform-web`, root directory `apps/web`, Node 24). Production deploys from `main`; every pushed branch gets a preview deployment.
+Commons runs on Vercel (project `collab-platform-web`, root directory `apps/commons`, Node 24). Production deploys from `main`; every pushed branch gets a preview deployment.
 
 ## Setup
 
 ```bash
 npx vercel login                                   # once per machine
-cd apps/web && npx vercel link --yes --project collab-platform-web
+cd apps/commons && npx vercel link --yes --project collab-platform-web
 ```
 
-Linking writes `apps/web/.vercel/` and `apps/web/.env.local` (an expiring OIDC token for Vercel Queues); both are git-ignored.
+Linking writes `apps/commons/.vercel/` and `apps/commons/.env.local` (an expiring OIDC token for Vercel Queues); both are git-ignored.
 
 ## Read-only commands
 
@@ -43,7 +43,7 @@ Vercel Queues has no queue-depth API, so Commons tracks its own backlog (`server
 
 ## Daily digest email
 
-The digest ([PRD](../apps/web/documentation/projects/2026-11-24-daily-digest/PRD.md)) is sent by `.github/workflows/daily-digest.yml`, which runs every hour and calls `POST /api/digest/run` until it answers `done: true`. Each run takes the members whose chosen hour it is in their own time zone (Settings → Notifications → Daily digest; 06:00 UTC for anyone who never chose). The app records one `DigestDelivery` row per member and day of their own calendar, so re-running the workflow never sends twice.
+The digest ([PRD](../apps/commons/documentation/projects/2026-11-24-daily-digest/PRD.md)) is sent by `.github/workflows/daily-digest.yml`, which runs every hour and calls `POST /api/digest/run` until it answers `done: true`. Each run takes the members whose chosen hour it is in their own time zone (Settings → Notifications → Daily digest; 06:00 UTC for anyone who never chose). The app records one `DigestDelivery` row per member and day of their own calendar, so re-running the workflow never sends twice.
 
 | Setting | Where | Purpose |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Switching on for everyone: buy a domain, verify it in Resend (SPF and DKIM), set
 
 ## File uploads (Cloudflare R2)
 
-Attachments ([PRD](../apps/web/documentation/projects/2026-11-25-file-uploads/PRD.md)) live in a private R2 bucket. The browser uploads straight to R2 with a signed URL valid for 10 minutes; downloads go through `GET /api/files/<id>`, which checks membership and redirects to a signed URL valid for 5 minutes. Without all four R2 settings, attaching is switched off and the app behaves as before.
+Attachments ([PRD](../apps/commons/documentation/projects/2026-11-25-file-uploads/PRD.md)) live in a private R2 bucket. The browser uploads straight to R2 with a signed URL valid for 10 minutes; downloads go through `GET /api/files/<id>`, which checks membership and redirects to a signed URL valid for 5 minutes. Without all four R2 settings, attaching is switched off and the app behaves as before.
 
 | Setting | Where | Purpose |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ Authenticator secrets are stored encrypted (AES-256-GCM) in `User.totpSecret`. T
 
 ## Live updates (Ably)
 
-Pages update without a refresh through Ably ([live updates TDD](../apps/web/documentation/projects/2026-11-30-live-updates/TDD.md)). After every successful change the server publishes a notice with ids only (never content) to `ws:<workspaceId>` or `user:<userId>`; browsers subscribe with subscribe-only tokens from `live.token`, scoped to the member's workspaces, and refetch what changed.
+Pages update without a refresh through Ably ([live updates TDD](../apps/commons/documentation/projects/2026-11-30-live-updates/TDD.md)). After every successful change the server publishes a notice with ids only (never content) to `ws:<workspaceId>` or `user:<userId>`; browsers subscribe with subscribe-only tokens from `live.token`, scoped to the member's workspaces, and refetch what changed.
 
 - **Setup:** an Ably app with one API key (capabilities Publish and Subscribe, **revocable tokens on**), stored in Vercel as `ABLY_API_KEY` (Production and Preview), plus `LIVE_DRIVER=ably`. Never put the key anywhere else.
 - **Without it:** with `LIVE_DRIVER` unset, nothing is published and pages behave as before live updates. Unsetting it is the back-out.
@@ -112,7 +112,7 @@ Closing an account (Settings → Your account → Your data) sets `User.closedAt
 
 Migrations reach production through `.github/workflows/migrate-production.yml`, never from a laptop.
 
-- It runs when a push to `main` changes `apps/web/prisma/migrations/**`, or by hand from the Actions tab ("Run workflow").
+- It runs when a push to `main` changes `apps/commons/prisma/migrations/**`, or by hand from the Actions tab ("Run workflow").
 - The job uses the `production-migrations` GitHub environment. That environment holds the `PRODUCTION_DATABASE_URL` secret (Neon direct connection, not pooled) and requires the repository owner to approve each run.
 - It prints `prisma migrate status`, applies pending migrations with `prisma migrate deploy`, then prints the status again.
 - Vercel deploys `main` independently and may go live before the migration is approved. Write migrations that the currently deployed code tolerates (add first, remove in a later release), so either order is safe.

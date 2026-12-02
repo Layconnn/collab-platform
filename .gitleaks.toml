@@ -6,10 +6,10 @@ useDefault = true
 [allowlist]
 description = "Non-secret test and local-development credentials"
 paths = [
-  '''apps/web/server/.*\.test\.mjs''',
-  '''apps/web/components/.*\.test\.tsx''',
+  '''apps/commons/server/.*\.test\.mjs''',
+  '''apps/commons/components/.*\.test\.tsx''',
   '''\.github/workflows/.*\.yml''',
   '''docker-compose\.yml''',
-  '''apps/web/app/generated/.*''',
+  '''apps/commons/app/generated/.*''',
   '''pnpm-lock\.yaml''',
 ]

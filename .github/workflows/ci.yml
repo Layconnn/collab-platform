@@ -51,15 +51,15 @@ jobs:
       - name: Typecheck shared validators
         run: pnpm -C packages/validators run check-types
       - name: Lint web app
-        run: pnpm -C apps/web run lint
+        run: pnpm -C apps/commons run lint
       - name: Typecheck web app
-        run: pnpm -C apps/web run check-types
+        run: pnpm -C apps/commons run check-types
       - name: Validate Prisma schema
-        run: pnpm -C apps/web exec prisma validate
+        run: pnpm -C apps/commons exec prisma validate
       - name: Apply migrations to a clean database
-        run: pnpm -C apps/web exec prisma migrate deploy
+        run: pnpm -C apps/commons exec prisma migrate deploy
       - name: Migrations match the Prisma schema
-        run: pnpm -C apps/web exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+        run: pnpm -C apps/commons exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
   backend-tests:
     name: Backend tests
@@ -100,75 +100,75 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Migrate the main test database
-        run: pnpm -C apps/web exec prisma migrate deploy
+        run: pnpm -C apps/commons exec prisma migrate deploy
       - name: Create and migrate the decision test database
         run: |
           PGPASSWORD=postgres psql -h localhost -U postgres -d my_platform_ci -c "CREATE DATABASE my_platform_decision_test"
-          DATABASE_URL="$DECISION_TEST_DATABASE_URL" pnpm -C apps/web exec prisma migrate deploy
+          DATABASE_URL="$DECISION_TEST_DATABASE_URL" pnpm -C apps/commons exec prisma migrate deploy
       - name: Auth and session
-        run: pnpm -C apps/web run test:auth
+        run: pnpm -C apps/commons run test:auth
       - name: Workspace permissions and rate limits
-        run: pnpm -C apps/web run test:workspace-security
+        run: pnpm -C apps/commons run test:workspace-security
       - name: Discussion security
-        run: pnpm -C apps/web run test:discussion-security
+        run: pnpm -C apps/commons run test:discussion-security
       - name: Comment security
-        run: pnpm -C apps/web run test:comment-security
+        run: pnpm -C apps/commons run test:comment-security
       - name: Notification security
-        run: pnpm -C apps/web run test:notification-security
+        run: pnpm -C apps/commons run test:notification-security
       - name: API integration
-        run: pnpm -C apps/web run test:integration
+        run: pnpm -C apps/commons run test:integration
       - name: Decision schema constraints (real database)
-        run: pnpm -C apps/web run test:decision-db
+        run: pnpm -C apps/commons run test:decision-db
       - name: Decision API (real database, includes a multi-process race)
-        run: pnpm -C apps/web run test:decision-api
+        run: pnpm -C apps/commons run test:decision-api
       - name: Activity API (real database)
-        run: pnpm -C apps/web run test:activity-api
+        run: pnpm -C apps/commons run test:activity-api
       - name: Search query parsing and search API (real database)
-        run: pnpm -C apps/web run test:search-api
+        run: pnpm -C apps/commons run test:search-api
       - name: Home API (real database)
-        run: pnpm -C apps/web run test:home-api
+        run: pnpm -C apps/commons run test:home-api
       - name: Decision reviews API (real database)
-        run: pnpm -C apps/web run test:decision-review-api
+        run: pnpm -C apps/commons run test:decision-review-api
       - name: Reactions API (real database)
-        run: pnpm -C apps/web run test:reaction-api
+        run: pnpm -C apps/commons run test:reaction-api
       - name: Follow and mute API (real database)
-        run: pnpm -C apps/web run test:follow-api
+        run: pnpm -C apps/commons run test:follow-api
       - name: Pinned replies API (real database)
-        run: pnpm -C apps/web run test:pin-api
+        run: pnpm -C apps/commons run test:pin-api
       - name: Saved items API (real database)
-        run: pnpm -C apps/web run test:saved-api
+        run: pnpm -C apps/commons run test:saved-api
       - name: Daily digest (real database)
-        run: pnpm -C apps/web run test:digest-api
+        run: pnpm -C apps/commons run test:digest-api
       - name: File uploads (real database)
-        run: pnpm -C apps/web run test:files-api
+        run: pnpm -C apps/commons run test:files-api
       - name: Invite links (real database)
-        run: pnpm -C apps/web run test:invite-api
+        run: pnpm -C apps/commons run test:invite-api
       - name: Discussions list (real database)
-        run: pnpm -C apps/web run test:discussion-list-api
+        run: pnpm -C apps/commons run test:discussion-list-api
       - name: Edit history (real database)
-        run: pnpm -C apps/web run test:edit-history-api
+        run: pnpm -C apps/commons run test:edit-history-api
       - name: Profile (real database)
-        run: pnpm -C apps/web run test:profile-api
+        run: pnpm -C apps/commons run test:profile-api
       - name: Preferences (real database)
-        run: pnpm -C apps/web run test:preferences-api
+        run: pnpm -C apps/commons run test:preferences-api
       - name: Notification preferences (real database)
-        run: pnpm -C apps/web run test:notification-preferences-api
+        run: pnpm -C apps/commons run test:notification-preferences-api
       - name: Sessions and security log (real database)
-        run: pnpm -C apps/web run test:sessions-api
+        run: pnpm -C apps/commons run test:sessions-api
       - name: Two-step sign-in (real database)
-        run: pnpm -C apps/web run test:two-step-api
+        run: pnpm -C apps/commons run test:two-step-api
       - name: Leave a workspace (real database)
-        run: pnpm -C apps/web run test:leave-workspace-api
+        run: pnpm -C apps/commons run test:leave-workspace-api
       - name: Your data and closing an account (real database)
-        run: pnpm -C apps/web run test:account-api
+        run: pnpm -C apps/commons run test:account-api
       - name: Changing your email (real database)
-        run: pnpm -C apps/web run test:email-change-api
+        run: pnpm -C apps/commons run test:email-change-api
       - name: Workspace settings (real database)
-        run: pnpm -C apps/web run test:workspace-settings-api
+        run: pnpm -C apps/commons run test:workspace-settings-api
       - name: "Live updates: publishing (unit)"
-        run: pnpm -C apps/web run test:live
+        run: pnpm -C apps/commons run test:live
       - name: "Live updates: notices and tokens (real database)"
-        run: pnpm -C apps/web run test:live-api
+        run: pnpm -C apps/commons run test:live-api
 
   frontend-tests:
     name: Frontend tests
@@ -182,7 +182,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm -C apps/web run test:frontend
+      - run: pnpm -C apps/commons run test:frontend
 
   build:
     name: Production build and worker image
@@ -198,11 +198,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Next.js production build
-        run: pnpm -C apps/web run build
+        run: pnpm -C apps/commons run build
         env:
           NODE_ENV: production
       - name: Notification worker image
-        run: docker build -f apps/web/Dockerfile.worker -t my-platform-notification-worker:ci .
+        run: docker build -f apps/commons/Dockerfile.worker -t my-platform-notification-worker:ci .
 
   e2e:
     name: End-to-end smoke tests
@@ -245,17 +245,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Migrate the end-to-end database
-        run: pnpm -C apps/web exec prisma migrate deploy
+        run: pnpm -C apps/commons exec prisma migrate deploy
       - name: Install Chromium
-        run: pnpm -C apps/web exec playwright install --with-deps chromium
+        run: pnpm -C apps/commons exec playwright install --with-deps chromium
       # NODE_ENV=production only for these steps: on the install step it
       # would make pnpm skip dev dependencies such as Playwright.
       - name: Next.js production build
-        run: pnpm -C apps/web run build
+        run: pnpm -C apps/commons run build
         env:
           NODE_ENV: production
       - name: Smoke tests
-        run: pnpm -C apps/web run test:e2e
+        run: pnpm -C apps/commons run test:e2e
         env:
           NODE_ENV: production
           FILES_LOCAL_DIR: ${{ runner.temp }}/commons-files
@@ -265,8 +265,8 @@ jobs:
         with:
           name: playwright-report
           path: |
-            apps/web/playwright-report
-            apps/web/test-results
+            apps/commons/playwright-report
+            apps/commons/test-results
           retention-days: 7
 
   security:

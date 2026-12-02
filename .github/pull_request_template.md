@@ -23,8 +23,8 @@ What changes for users or developers, and why, in two or three sentences.
 
 ## Review notes
 
-- [ ] If this changes the shape of the system (a service, store, queue, provider or deployment step), the diagram in `apps/web/documentation/ARCHITECTURE-commons.md` is updated.
-- [ ] **Live by default:** every change this PR makes emits a live notice (`emitLive` or `recordActivity`), every new query is covered by a rule in `apps/web/lib/live/rules.ts`, and a two-session test in `e2e/live.spec.ts` shows a second session seeing it without a reload. See "Live updates" in `docs/how-to-add-an-entity.md`.
+- [ ] If this changes the shape of the system (a service, store, queue, provider or deployment step), the diagram in `apps/commons/documentation/ARCHITECTURE-commons.md` is updated.
+- [ ] **Live by default:** every change this PR makes emits a live notice (`emitLive` or `recordActivity`), every new query is covered by a rule in `apps/commons/lib/live/rules.ts`, and a two-session test in `e2e/live.spec.ts` shows a second session seeing it without a reload. See "Live updates" in `docs/how-to-add-an-entity.md`.
 
 - <!-- Decisions, risks, follow-ups, anything a reviewer must look at explicitly. -->
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // PreToolUse guard for Edit/Write. In-flight project plans are author-owned:
-// changing a PRD, FRD, TDD or PLAN under apps/web/documentation/projects/ needs the
+// changing a PRD, FRD, TDD or PLAN under apps/commons/documentation/projects/ needs the
 // author's approval, so an agent surfaces divergence instead of rewriting the
 // plan to match the code.
 import { readFileSync } from "node:fs";

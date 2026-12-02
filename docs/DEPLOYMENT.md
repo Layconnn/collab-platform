@@ -15,28 +15,28 @@ This guide documents deployment, validation, and operational readiness for the c
 - [ ] All tests passing locally:
 
   ```bash
-  pnpm -C apps/web run test:auth
-  pnpm -C apps/web run test:workspace-security
-  pnpm -C apps/web run test:discussion-security
-  pnpm -C apps/web run test:comment-security
-  pnpm -C apps/web run test:integration
+  pnpm -C apps/commons run test:auth
+  pnpm -C apps/commons run test:workspace-security
+  pnpm -C apps/commons run test:discussion-security
+  pnpm -C apps/commons run test:comment-security
+  pnpm -C apps/commons run test:integration
   ```
 
 - [ ] TypeScript compilation succeeds:
 
   ```bash
-  pnpm -C apps/web exec tsc --noEmit --incremental false
+  pnpm -C apps/commons exec tsc --noEmit --incremental false
   ```
 
 - [ ] ESLint passes:
 
   ```bash
-  pnpm -C apps/web run lint
+  pnpm -C apps/commons run lint
   ```
 
 - [ ] Next.js build succeeds:
   ```bash
-  pnpm -C apps/web run build
+  pnpm -C apps/commons run build
   ```
 
 - [ ] GitHub Actions clean-database migration and worker-image checks pass.
@@ -79,7 +79,7 @@ docker-compose ps
 Then deploy Next.js app:
 
 ```bash
-cd apps/web
+cd apps/commons
 pnpm build
 pnpm start
 ```
@@ -98,7 +98,7 @@ Visit `http://localhost:3000`
 
 2. **Deploy to Vercel**:
    - Link repository: https://vercel.com/new
-   - Select `apps/web` as root directory
+   - Select `apps/commons` as root directory
    - Configure environment variables (see below)
    - Deploy
 
@@ -114,7 +114,7 @@ Visit `http://localhost:3000`
    - Get connection string
    - Add to Vercel environment: `REDIS_URL`
 
-5. **Deploy the notification worker separately** using `apps/web/Dockerfile.worker`. Configure production `DATABASE_URL` and `REDIS_URL`; do not use the local fallback JWT secrets from Docker Compose in production.
+5. **Deploy the notification worker separately** using `apps/commons/Dockerfile.worker`. Configure production `DATABASE_URL` and `REDIS_URL`; do not use the local fallback JWT secrets from Docker Compose in production.
 
 ---
 
@@ -161,7 +161,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 2. **Run Prisma migrations**:
 
    ```bash
-   cd apps/web
+   cd apps/commons
    pnpm exec prisma migrate deploy
    ```
 
@@ -294,7 +294,7 @@ git push origin main
 **Self-hosted**:
 
 ```bash
-cd apps/web
+cd apps/commons
 pnpm build
 pnpm start
 # Behind reverse proxy (nginx, etc.)
@@ -303,7 +303,7 @@ pnpm start
 ### Step 3: Run Migrations
 
 ```bash
-cd apps/web
+cd apps/commons
 DATABASE_URL="<staging-db>" pnpm exec prisma migrate deploy
 ```
 
@@ -340,7 +340,7 @@ git revert <commit-hash>
 git push origin main
 
 # If database schema needs rollback
-cd apps/web
+cd apps/commons
 DATABASE_URL="<staging-db>" pnpm exec prisma migrate resolve --rolled-back <migration-name>
 
 # Redeploy
