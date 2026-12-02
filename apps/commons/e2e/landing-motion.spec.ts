@@ -139,7 +139,9 @@ test("nothing in the first screen waits to appear, at any width", async ({ page 
 test("a section below the first screen enters once as it scrolls in, its cards one after another", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html.mk-motion")).toHaveCount(1);
-  const below = page.locator("[data-reveal]:not(.is-in)").first();
+  // Pin one section: a ":not(.is-in)" locator would move on once it enters.
+  await page.locator("[data-reveal]:not(.is-in)").first().evaluate((element) => element.setAttribute("data-testid", "entering"));
+  const below = page.getByTestId("entering");
   await expect(below).toHaveCSS("opacity", "0");
   await below.evaluate((element) => element.scrollIntoView({ block: "center" }));
   await expect(below).toHaveClass(/is-in/);
