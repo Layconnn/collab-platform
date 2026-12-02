@@ -31,14 +31,14 @@ dist/
 coverage/
 
 # === PACKAGE MANAGERS ===
-# Lock files only at root level (apps/web shouldn't have these)
-apps/web/pnpm-lock.yaml
-apps/web/pnpm-workspace.yaml
+# Lock files only at root level (apps/commons shouldn't have these)
+apps/commons/pnpm-lock.yaml
+apps/commons/pnpm-workspace.yaml
 
 # === DUPLICATE CONFIGS ===
-# Only at root, not in apps/web
-apps/web/.gitignore
-apps/web/README.md
+# Only at root, not in apps/commons
+apps/commons/.gitignore
+apps/commons/README.md
 
 # === INTERNAL DOCUMENTATION (Not for GitHub) ===
 docs/LINKEDIN_POSTS.md
@@ -74,5 +74,5 @@ trpc-prompts.txt
 .tmp/
 
 # Playwright
-/apps/web/test-results/
-/apps/web/playwright-report/
+/apps/commons/test-results/
+/apps/commons/playwright-report/

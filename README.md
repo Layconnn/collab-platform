@@ -18,7 +18,7 @@ Chat moves fast and forgets. Documents get written once and go stale. Commons si
 | **Notifications** | One queue message per event; the consumer works out recipients and writes notifications idempotently. Production uses Vercel Queues; local development uses BullMQ. |
 | **Sessions** | 15-minute access tokens tied to a live server-side session, silent refresh from a 7-day session, real revocation on logout and password change, CSRF protection. |
 
-What is **not** built yet is on the [roadmap](apps/web/documentation/ROADMAP-commons.md): search, real-time updates, email digests, the document layer and more.
+What is **not** built yet is on the [roadmap](apps/commons/documentation/ROADMAP-commons.md): search, real-time updates, email digests, the document layer and more.
 
 ---
 
@@ -36,7 +36,7 @@ flowchart LR
   Q --> C["Queue consumer"] --> PG
 ```
 
-The full picture, with subdomains and request flow, is in [ARCHITECTURE-commons.md](apps/web/documentation/ARCHITECTURE-commons.md).
+The full picture, with subdomains and request flow, is in [ARCHITECTURE-commons.md](apps/commons/documentation/ARCHITECTURE-commons.md).
 
 Principles the code follows:
 
@@ -83,12 +83,12 @@ CI also checks lint and types, verifies that migrations match the Prisma schema 
 Prerequisites: Node.js 20.9+ (CI uses 24), pnpm 9, PostgreSQL and Redis.
 
 ```bash
-git clone https://github.com/Layconnn/collab-platform.git
-cd collab-platform
+git clone https://github.com/Layconnn/commons.git
+cd commons
 pnpm install
-cp .env.example apps/web/.env   # then fill in DATABASE_URL, REDIS_URL and JWT_SECRET
-pnpm -C apps/web exec prisma migrate dev
-pnpm -C apps/web dev
+cp .env.example apps/commons/.env   # then fill in DATABASE_URL, REDIS_URL and JWT_SECRET
+pnpm -C apps/commons exec prisma migrate dev
+pnpm -C apps/commons dev
 ```
 
 Then open `http://localhost:3000`. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the details, including notification delivery and running the decision suites.
@@ -98,7 +98,7 @@ Then open `http://localhost:3000`. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) co
 ## How the work is done
 
 - Every change is its own branch and pull request into `dev`, merged after CI passes; `dev` is released to `main`. See [docs/how-to-work-with-git-github.md](docs/how-to-work-with-git-github.md).
-- Product and engineering documents live in [`apps/web/documentation`](apps/web/documentation): product, architecture, roadmap and investigations.
+- Product and engineering documents live in [`apps/commons/documentation`](apps/commons/documentation): product, architecture, roadmap and investigations.
 - AI agents (Claude Code) work from shared skills and commands in [`.claude/`](.claude), with hooks that block unsafe git operations.
 
 ---

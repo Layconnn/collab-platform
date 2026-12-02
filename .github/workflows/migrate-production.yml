@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
     paths:
-      - apps/web/prisma/migrations/**
+      - apps/commons/prisma/migrations/**
   workflow_dispatch:
 
 # Never run two migrations at once, and never cancel one that has started.
@@ -43,9 +43,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Lists pending migrations; exits non-zero while any are pending.
       - name: Migration status before
-        run: pnpm -C apps/web exec prisma migrate status
+        run: pnpm -C apps/commons exec prisma migrate status
         continue-on-error: true
       - name: Apply migrations
-        run: pnpm -C apps/web exec prisma migrate deploy
+        run: pnpm -C apps/commons exec prisma migrate deploy
       - name: Migration status after
-        run: pnpm -C apps/web exec prisma migrate status
+        run: pnpm -C apps/commons exec prisma migrate status

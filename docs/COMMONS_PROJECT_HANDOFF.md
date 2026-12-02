@@ -15,7 +15,7 @@ The user wants to publicly document engineering milestones on LinkedIn, showcase
 - Redis for sessions/cache as implemented; BullMQ for async notifications; cursor pagination as applicable.
 - Backend enforces all authentication, multi-tenant membership, and RBAC. Hiding a button is not authorization.
 - Tailwind CSS v4 + Chakra UI v3 coexist with Chakra **`preflight: false`**; Tailwind owns the global reset. Re-enabling Chakra preflight previously broke layout and typography.
-- Design tokens in `apps/web/styles/globals.css`; canonical `--brand-primary: #192D20`, with distinct semantic action tokens for light/dark mode. Light actions can use forest with white; dark actions use accessible mint with forest foreground. Supporting cream `#EEE5D2`, restrained coral `#CD6055`, paper `#F7F7F2`. Cormorant Garamond display serif, Geist product sans, Geist Mono accents. Light/Dark/System preference persists and has pre-paint initialization.
+- Design tokens in `apps/commons/styles/globals.css`; canonical `--brand-primary: #192D20`, with distinct semantic action tokens for light/dark mode. Light actions can use forest with white; dark actions use accessible mint with forest foreground. Supporting cream `#EEE5D2`, restrained coral `#CD6055`, paper `#F7F7F2`. Cormorant Garamond display serif, Geist product sans, Geist Mono accents. Light/Dark/System preference persists and has pre-paint initialization.
 - Marketing may be expressive/editorial; authenticated workspaces remain information-dense and calmer. Motion is modest, accessible, reduced-motion aware; hero uses server-rendered text and CSS reveal.
 
 ## 3. UI implementation history — milestones, not a substitute for git history

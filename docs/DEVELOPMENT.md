@@ -78,7 +78,7 @@ This starts:
 - **PostgreSQL** (host port 5433, container port 5432)
 - **Redis** (port 6379)
 
-With `RUN_WORKER_IN_API=1` in `apps/web/.env`, the development web app starts the notification worker. Do not also start the Compose worker: two workers on one Redis queue can use different databases and claim each other's jobs.
+With `RUN_WORKER_IN_API=1` in `apps/commons/.env`, the development web app starts the notification worker. Do not also start the Compose worker: two workers on one Redis queue can use different databases and claim each other's jobs.
 
 ### 2. Verify Services Are Running
 
@@ -97,7 +97,7 @@ my-platform-redis         Up (healthy)
 ### 3. Run Database Migrations
 
 ```bash
-cd apps/web
+cd apps/commons
 pnpm exec prisma migrate dev
 ```
 
@@ -117,7 +117,7 @@ In the verified Windows setup, use the commands above: run only Docker Redis and
 
 In the alternative Docker PostgreSQL setup, start `postgres redis` and use the in-app worker only if the web app actually points at that Compose database.
 
-For a separate-container worker, disable `RUN_WORKER_IN_API` and run `docker-compose up -d --build notification-worker` only after verifying that its `DATABASE_URL` targets the same development database as the web app. The Compose worker defaults to `postgres:5432` and `redis:6379` inside Docker; it does not inherit `apps/web/.env`. Do not use this mode with the current Windows database until the worker's database connectivity has been deliberately aligned.
+For a separate-container worker, disable `RUN_WORKER_IN_API` and run `docker-compose up -d --build notification-worker` only after verifying that its `DATABASE_URL` targets the same development database as the web app. The Compose worker defaults to `postgres:5432` and `redis:6379` inside Docker; it does not inherit `apps/commons/.env`. Do not use this mode with the current Windows database until the worker's database connectivity has been deliberately aligned.
 
 Register two local accounts. In a workspace owned by the first account, add the second account on the Members page by its exact username. Confirm the member appears in that workspace, then create a discussion or comment mentioning the other account's `@username`. Open the recipient's notification bell. The author does not receive a notification for their own action. In the separate-container mode, check delivery with `docker-compose logs --tail=50 notification-worker`; in API-worker mode, inspect the `pnpm dev` output.
 
@@ -136,7 +136,7 @@ docker exec -it my-platform-postgres psql -U postgres
 **Application database GUI** (Prisma Studio follows the app's database configuration):
 
 ```bash
-cd apps/web
+cd apps/commons
 pnpm exec prisma studio
 ```
 
@@ -201,13 +201,13 @@ Use either `RUN_WORKER_IN_API=1` with the Next.js development server **or** the 
 Run this in the same terminal used for `pnpm.cmd dev`. It prints only protocol, host, port, and database path, never the username or password:
 
 ```bash
-pnpm.cmd -C apps/web exec node -r dotenv/config -e "for (const key of ['DATABASE_URL','REDIS_URL']) { const url = new URL(process.env[key]); console.log(key, url.protocol, url.hostname, url.port, url.pathname); }"
+pnpm.cmd -C apps/commons exec node -r dotenv/config -e "for (const key of ['DATABASE_URL','REDIS_URL']) { const url = new URL(process.env[key]); console.log(key, url.protocol, url.hostname, url.port, url.pathname); }"
 ```
 
-Next.js inherits terminal variables and loads app environment files; an inherited value can override `apps/web/.env`. Check `apps/web/.env.local` if it exists. On the verified Windows machine, root `.env` files and `apps/web/.env.local` are absent. A host and port alone may still be ambiguous when Windows PostgreSQL and Docker both advertise port 5433. Compare read-only PostgreSQL server fingerprints without displaying connection strings:
+Next.js inherits terminal variables and loads app environment files; an inherited value can override `apps/commons/.env`. Check `apps/commons/.env.local` if it exists. On the verified Windows machine, root `.env` files and `apps/commons/.env.local` are absent. A host and port alone may still be ambiguous when Windows PostgreSQL and Docker both advertise port 5433. Compare read-only PostgreSQL server fingerprints without displaying connection strings:
 
 ```bash
-pnpm.cmd -C apps/web exec node -r dotenv/config -e "const {Client}=require('pg');(async()=>{const c=new Client({connectionString:process.env.DATABASE_URL});try{await c.connect();console.log((await c.query('SELECT current_database(), system_identifier FROM pg_control_system()')).rows[0])}finally{await c.end()}})()"
+pnpm.cmd -C apps/commons exec node -r dotenv/config -e "const {Client}=require('pg');(async()=>{const c=new Client({connectionString:process.env.DATABASE_URL});try{await c.connect();console.log((await c.query('SELECT current_database(), system_identifier FROM pg_control_system()')).rows[0])}finally{await c.end()}})()"
 docker-compose exec -T postgres psql -U postgres -d postgres -At -c 'SELECT current_database(), system_identifier FROM pg_control_system();'
 ```
 
@@ -257,7 +257,7 @@ docker-compose up -d postgres
 sleep 5
 
 # Then try migration again
-cd apps/web
+cd apps/commons
 pnpm exec prisma migrate dev
 ```
 
@@ -306,7 +306,7 @@ docker-compose down -v
 docker-compose up -d postgres redis
 
 # Run migrations
-cd apps/web
+cd apps/commons
 pnpm exec prisma migrate dev
 
 # Restart dev server
@@ -322,9 +322,9 @@ Once Docker is running:
 For the verified Windows setup, start only Redis and use the existing Windows database. The migration step below is for a new, intentionally selected Docker PostgreSQL database only.
 
 1. ✅ Verify services are healthy: `docker-compose ps`
-2. ✅ Run migrations: `pnpm -C apps/web exec prisma migrate dev`
+2. ✅ Run migrations: `pnpm -C apps/commons exec prisma migrate dev`
 3. ✅ Start dev server: `pnpm dev`
-4. ✅ Check Prisma Studio: `pnpm -C apps/web exec prisma studio`
+4. ✅ Check Prisma Studio: `pnpm -C apps/commons exec prisma studio`
 
 ---
 
@@ -347,7 +347,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pu
 
 | Job | What it checks |
 | --- | --- |
-| Lint, types and schema | ESLint and TypeScript for `apps/web` and `packages/validators`; `prisma validate`; migrations applied to a clean database must match `schema.prisma` exactly |
+| Lint, types and schema | ESLint and TypeScript for `apps/commons` and `packages/validators`; `prisma validate`; migrations applied to a clean database must match `schema.prisma` exactly |
 | Backend tests | Auth/session, workspace permissions and rate limits, discussion, comment and notification security, API integration, and the decision suites against a real PostgreSQL database |
 | Frontend tests | All Vitest component tests |
 | Production build and worker image | `next build` and the notification worker Docker image |
@@ -359,15 +359,15 @@ Run the decision suites locally against a separate, disposable database whose na
 
 ```bash
 createdb -h localhost -p 5433 -U postgres my_platform_decision_test
-DATABASE_URL=postgresql://postgres:postgres@localhost:5433/my_platform_decision_test pnpm -C apps/web exec prisma migrate deploy
+DATABASE_URL=postgresql://postgres:postgres@localhost:5433/my_platform_decision_test pnpm -C apps/commons exec prisma migrate deploy
 export DECISION_TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5433/my_platform_decision_test
-pnpm -C apps/web run test:decision-db
-pnpm -C apps/web run test:decision-api
+pnpm -C apps/commons run test:decision-db
+pnpm -C apps/commons run test:decision-api
 ```
 
 ### End-to-end smoke tests
 
-`apps/web/e2e/` holds Playwright tests that drive a production build in Chromium: the landing page, the sign-in redirect, and one journey from registration through a workspace, a discussion and a decision proposal to sign-out. CI runs them in the "End-to-end smoke tests" job and uploads the report when they fail.
+`apps/commons/e2e/` holds Playwright tests that drive a production build in Chromium: the landing page, the sign-in redirect, and one journey from registration through a workspace, a discussion and a decision proposal to sign-out. CI runs them in the "End-to-end smoke tests" job and uploads the report when they fail.
 
 Run them locally against a separate database and Redis index so development data is untouched:
 
@@ -375,10 +375,10 @@ Run them locally against a separate database and Redis index so development data
 export DATABASE_URL=postgresql://postgres:postgres@localhost:5433/my_platform_e2e
 export REDIS_URL=redis://localhost:6379/1
 export JWT_SECRET=e2e-local-jwt-secret-123456
-pnpm -C apps/web exec prisma migrate deploy      # once the database exists
-pnpm -C apps/web exec playwright install chromium # first time only
-pnpm -C apps/web run build
-pnpm -C apps/web run test:e2e
+pnpm -C apps/commons exec prisma migrate deploy      # once the database exists
+pnpm -C apps/commons exec playwright install chromium # first time only
+pnpm -C apps/commons run build
+pnpm -C apps/commons run test:e2e
 ```
 
 Each run registers a new, uniquely named user, so tests never depend on existing data.
@@ -391,7 +391,7 @@ Notification jobs go through one of two queues, chosen by `server/queue/notifica
 
 | Where | Queue | Who delivers |
 | --- | --- | --- |
-| Vercel (`VERCEL` is set) | Vercel Queues topic `notification-delivery` | `app/api/queues/notifications/route.ts`, registered in `apps/web/vercel.json`; only Vercel's queue service can invoke it |
+| Vercel (`VERCEL` is set) | Vercel Queues topic `notification-delivery` | `app/api/queues/notifications/route.ts`, registered in `apps/commons/vercel.json`; only Vercel's queue service can invoke it |
 | Everywhere else | BullMQ on Redis | The in-API worker (`RUN_WORKER_IN_API=1`, development only) or the separate worker (`Dockerfile.worker`) |
 
 A request publishes **one fan-out job per event** (discussion created, comment created, mentions added by an edit), never one job per member, so a write takes the same time in a 2-member and a 500-member workspace. The consumer plans the recipients from current membership and writes all notifications in one `createMany` that skips existing dedupe keys, so a retried job never duplicates. Jobs named `deliver` (the older per-recipient shape) are still processed.

@@ -34,7 +34,7 @@ services:
   notification-worker:
     build:
       context: .
-      dockerfile: apps/web/Dockerfile.worker
+      dockerfile: apps/commons/Dockerfile.worker
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
       REDIS_URL: redis://redis:6379

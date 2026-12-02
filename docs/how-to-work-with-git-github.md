@@ -5,8 +5,8 @@
 - **Always check which branch you're on before committing** (`git branch --show-current` or `git status`).
 - Never commit, push or merge directly to `main` or `dev`. Every change gets its own branch, created from the latest `dev`, and reaches `dev` through a pull request.
 - `dev` is promoted to `main` through a pull request; Vercel deploys `main` to production.
-- Each release adds an entry at the top of `apps/web/components/marketing/changelog.ts` (date, release pull request, title, what shipped in plain words), so the public Changelog page stays true. When a horizon item ships, move it to "live" in `app/(marketing)/roadmap/page.tsx` and in `ROADMAP-commons.md` together.
-- Avoid `git add .` and `git add -A`. Add only the files you touched, by name: `git add apps/web/server/middleware/auth.ts apps/web/server/api/trpc.ts`. Before every commit, read `git status` and `git diff --cached --stat`.
+- Each release adds an entry at the top of `apps/commons/components/marketing/changelog.ts` (date, release pull request, title, what shipped in plain words), so the public Changelog page stays true. When a horizon item ships, move it to "live" in `app/(marketing)/roadmap/page.tsx` and in `ROADMAP-commons.md` together.
+- Avoid `git add .` and `git add -A`. Add only the files you touched, by name: `git add apps/commons/server/middleware/auth.ts apps/commons/server/api/trpc.ts`. Before every commit, read `git status` and `git diff --cached --stat`.
 - Never commit secrets, `.env*` files, database dumps or local snapshots. `.tmp/` is git-ignored for this reason; local snapshots belong there or outside the repository.
 - One concern per branch. If a change depends on an unmerged branch, branch from that branch and say so in the pull request ("Stacked on #N; merge #N first").
 
@@ -32,7 +32,7 @@ Branch commits do not survive the merge (see Title below), so write them for the
 
 ### Large Features
 
-For work that spans several pull requests, keep a project folder under `apps/web/documentation/projects/<YYYY-MM-DD>-<name>/` with a `PRD.md` and, when useful, a `planning/` folder (see [Commons spec map](../apps/web/documentation/commons-spec-map.md)).
+For work that spans several pull requests, keep a project folder under `apps/commons/documentation/projects/<YYYY-MM-DD>-<name>/` with a `PRD.md` and, when useful, a `planning/` folder (see [Commons spec map](../apps/commons/documentation/commons-spec-map.md)).
 
 ## Pull Requests
 
@@ -53,7 +53,7 @@ Product: Subdomain: task in that subdomain
 | Part | What to put |
 |------|-------------|
 | **Product** | `Commons` for product behavior. `Platform` for cross-cutting work: CI, dependencies, infrastructure, tooling and repository documentation. |
-| **Subdomain** | A subdomain from [Commons Architecture](../apps/web/documentation/ARCHITECTURE-commons.md), such as `Identity and Access`, `Discussions` or `Decision Records`. For Platform work, the area: `CI`, `Dependencies`, `Infrastructure`, `Documentation`. |
+| **Subdomain** | A subdomain from [Commons Architecture](../apps/commons/documentation/ARCHITECTURE-commons.md), such as `Identity and Access`, `Discussions` or `Decision Records`. For Platform work, the area: `CI`, `Dependencies`, `Infrastructure`, `Documentation`. |
 | **Task** | What this pull request does in that subdomain. One clause, starting lowercase. |
 
 Do not use conventional-commit prefixes (`feat:`, `fix(auth):`) in titles.
@@ -86,10 +86,10 @@ Follow the template:
 
 ```bash
 PR_NUM=<pr-number>
-gh release create --repo Layconnn/collab-platform --draft \
+gh release create --repo Layconnn/commons --draft \
   --title "Screenshot assets: PR #${PR_NUM}" --notes "Screenshots for PR #${PR_NUM}" \
   "v${PR_NUM}-screenshots" ./screenshot.png
-gh release view "v${PR_NUM}-screenshots" --repo Layconnn/collab-platform --json assets --jq '.assets[].url'
+gh release view "v${PR_NUM}-screenshots" --repo Layconnn/commons --json assets --jq '.assets[].url'
 ```
 
 Embed with `![alt](<asset-url>)`. Dragging an image into the web editor is a fine manual fallback.

@@ -22,7 +22,7 @@ export const MARKETING_LINKS = [
 
 const FOOTER = [
   { title: "Product", links: [...MARKETING_LINKS.map((link) => ({ label: link.label === "Product" ? "Features" : link.label, href: link.href }))] },
-  { title: "Company", links: [{ label: "About", href: "/about" }, { label: "GitHub", href: "https://github.com/Layconnn/collab-platform" }] },
+  { title: "Company", links: [{ label: "About", href: "/about" }, { label: "GitHub", href: "https://github.com/Layconnn/commons" }] },
   { title: "Legal", links: [{ label: "Terms", href: "/terms" }, { label: "Privacy", href: "/privacy" }] },
 ];
 

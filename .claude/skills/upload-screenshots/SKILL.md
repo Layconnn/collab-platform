@@ -20,7 +20,7 @@ set -- $ARGUMENTS
 PR_NUM=$1
 shift
 TAG="v${PR_NUM}-screenshots"
-REPO=Layconnn/collab-platform
+REPO=Layconnn/commons
 
 gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || \
   gh release create --repo "$REPO" --draft \

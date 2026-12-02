@@ -24,7 +24,7 @@ describe("Security", () => {
     }
     expect(internalLinks(container).filter((href) => !LANDING_PATHS.has(href))).toEqual([]);
     // Private vulnerability reporting is enabled on the repository.
-    expect(screen.getByRole("link", { name: /Report a vulnerability/ }).getAttribute("href")).toBe("https://github.com/Layconnn/collab-platform/security/advisories/new");
+    expect(screen.getByRole("link", { name: /Report a vulnerability/ }).getAttribute("href")).toBe("https://github.com/Layconnn/commons/security/advisories/new");
   });
 });
 
@@ -40,7 +40,7 @@ describe("Changelog", () => {
     expect(new Set(RELEASES.map((release) => release.pr)).size).toBe(RELEASES.length);
     const first = releases[0]!;
     expect(within(first).getByRole("heading", { level: 2 }).textContent).toBe(RELEASES[0]!.title);
-    expect(within(first).getByRole("link").getAttribute("href")).toBe(`https://github.com/Layconnn/collab-platform/pull/${RELEASES[0]!.pr}`);
+    expect(within(first).getByRole("link").getAttribute("href")).toBe(`https://github.com/Layconnn/commons/pull/${RELEASES[0]!.pr}`);
     expect(first.closest("li")?.querySelector("time")?.getAttribute("dateTime")).toBe(RELEASES[0]!.date);
   });
 });

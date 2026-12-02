@@ -67,7 +67,7 @@ const SECTIONS: LegalSection[] = [
   },
   {
     id: "contact", title: "Contact",
-    body: <p>Questions about your data: open an issue on <a href="https://github.com/Layconnn/collab-platform/issues">GitHub</a>, or for anything sensitive, report it privately as described on the <Link href="/security">Security</Link> page. If this notice changes in a way that matters, we will say so here and in the <Link href="/changelog">Changelog</Link>.</p>,
+    body: <p>Questions about your data: open an issue on <a href="https://github.com/Layconnn/commons/issues">GitHub</a>, or for anything sensitive, report it privately as described on the <Link href="/security">Security</Link> page. If this notice changes in a way that matters, we will say so here and in the <Link href="/changelog">Changelog</Link>.</p>,
   },
 ];
 
