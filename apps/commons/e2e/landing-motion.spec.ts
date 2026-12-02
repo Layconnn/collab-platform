@@ -1,0 +1,67 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { signUp } from "./helpers/live";
+
+// Landing motion FRD: eased scrolling (FR-9), a pointer on every clickable
+// control (FR-10), and the calm version under reduced motion (FR-14).
+
+test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.2.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });
+
+const LANDING = ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy"];
+
+// Visible clickable controls whose cursor is wrong. Elements that set their
+// own cursor with a utility (cursor-text, cursor-grab, …) are left alone.
+function wrongCursors(page: Page) {
+  return page.evaluate(() => {
+    const selector = 'button, [role="button"], summary, select, label[for], a[href]';
+    return [...document.querySelectorAll<HTMLElement>(selector)].flatMap((element) => {
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height || getComputedStyle(element).visibility === "hidden") return [];
+      if ([...element.classList].some((name) => name.startsWith("cursor-"))) return [];
+      const disabled = (element as HTMLButtonElement).disabled || element.getAttribute("aria-disabled") === "true";
+      const cursor = getComputedStyle(element).cursor;
+      const expected = disabled ? "not-allowed" : "pointer";
+      return cursor === expected ? [] : [`${element.tagName.toLowerCase()} "${(element.textContent ?? element.getAttribute("aria-label") ?? "").trim().slice(0, 40)}": ${cursor}`];
+    });
+  });
+}
+
+test("every clickable control on the landing pages shows a pointer", async ({ page }) => {
+  for (const path of LANDING) {
+    await page.goto(path);
+    expect(await wrongCursors(page), path).toEqual([]);
+  }
+});
+
+test("every clickable control in the app shows a pointer", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const maya = await signUp(browser, "Maya");
+  for (const path of ["/workspace", "/settings", "/inbox"]) {
+    await maya.page.goto(path);
+    await expect(maya.page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await wrongCursors(maya.page), path).toEqual([]);
+  }
+  await maya.context.close();
+});
+
+test("the wheel scrolls the page with an ease, while the keyboard stays instant", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html.lenis")).toHaveCount(1);
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, 600);
+  // Part-way after one frame or two, there after the ease settles.
+  const early = await page.evaluate(() => new Promise<number>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(scrollY)))));
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 2_000 }).toBeGreaterThan(560);
+  expect(early).toBeLessThan(560);
+
+  await page.keyboard.press("End");
+  const bottom = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 300 }).toBeGreaterThan(bottom - 2);
+});
+
+test("with reduced motion, scrolling is the browser's own", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.waitForTimeout(300);
+  await expect(page.locator("html.lenis")).toHaveCount(0);
+});

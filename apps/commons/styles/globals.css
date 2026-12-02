@@ -189,6 +189,40 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Eased page scrolling (landing motion FRD, FR-9): Lenis drives the page, so
+   the browser's own smooth scrolling steps aside while it runs. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis {
+  scroll-behavior: auto;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* Every clickable control shows it is clickable (landing motion FRD, FR-10):
+   Tailwind 4 no longer sets a pointer on buttons. Utilities such as
+   cursor-text still win, being in a later layer. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  label[for],
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]),
+  a[href] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 body {
   min-height: 100vh;
   background: var(--canvas);
