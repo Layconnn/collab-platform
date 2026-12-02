@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { scrollPageBy } from "@/lib/motion";
 
 // Keeping the reader's place while a live list changes (live updates FR-14,
 // FR-15). Items carry data-live-id; the hooks find them in the container.
@@ -52,7 +53,7 @@ export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, ver
     const element = container.querySelector<HTMLElement>(`[data-live-id="${CSS.escape(saved.id)}"]`);
     if (!element) return;
     const moved = layoutTop(element) - saved.top;
-    if (Math.abs(moved) >= 1) window.scrollBy(0, moved);
+    if (Math.abs(moved) >= 1) scrollPageBy(moved);
   }, [containerRef]);
 
   // After the list re-renders with new data.

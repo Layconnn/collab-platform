@@ -189,6 +189,40 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Eased page scrolling (landing motion FRD, FR-9): Lenis drives the page, so
+   the browser's own smooth scrolling steps aside while it runs. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis {
+  scroll-behavior: auto;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* Every clickable control shows it is clickable (landing motion FRD, FR-10):
+   Tailwind 4 no longer sets a pointer on buttons. Utilities such as
+   cursor-text still win, being in a later layer. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  label[for],
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]),
+  a[href] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 body {
   min-height: 100vh;
   background: var(--canvas);
@@ -669,6 +703,101 @@ select:not([multiple]):not([size]) {
 /* The navbar's active pill: it slides (transform and width) and stretches like
    liquid on the way (the inner layer's scale), in about 240 ms. */
 .mk-pill { transition: transform 240ms cubic-bezier(0.7, 0, 0.2, 1), width 240ms cubic-bezier(0.7, 0, 0.2, 1); }
+
+/* The navbar slides away while reading down and back on the way up (landing
+   motion FRD, FR-11); with reduced motion it simply appears and disappears.
+   Anchors and focused elements leave room for it (WCAG 2.4.11). */
+.mk-navbar {
+  transition: transform 240ms var(--ease-out-soft);
+}
+.mk-navbar[data-hidden="true"] {
+  transform: translateY(calc(-100% - 16px));
+}
+html:has(.mk-shell) {
+  scroll-padding-top: 88px;
+}
+
+/* Sections enter as they scroll in, once (landing motion FRD, FR-1, FR-2).
+   MotionRoot adds html.mk-motion only when motion is allowed and after
+   marking what is already on screen, so nothing in the first screen and
+   nothing without JavaScript is ever hidden (FR-3, FR-15). Opacity, never
+   display or visibility, so find-in-page still finds the text. Items in a
+   grid or list follow one another, 60 ms apart, at most 300 ms. */
+@media (prefers-reduced-motion: no-preference) {
+  :root.mk-motion:not([data-motion="reduce"]) [data-reveal] {
+    transition: opacity 560ms var(--ease-out-soft), transform 560ms var(--ease-out-soft);
+  }
+  :root.mk-motion:not([data-motion="reduce"]) [data-reveal]:not(.is-in) {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  :root.mk-motion:not([data-motion="reduce"]) [data-reveal-stagger] > * {
+    transition: opacity 480ms var(--ease-out-soft), transform 480ms var(--ease-out-soft);
+    transition-delay: min(calc(var(--i, 0) * 60ms), 300ms);
+  }
+  :root.mk-motion:not([data-motion="reduce"]) [data-reveal-stagger]:not(.is-in) > * {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  /* Screenshots drift slightly slower than the page (FR-4): at most 24 px,
+     driven by scroll in the compositor, with no script. Browsers without
+     scroll-driven animations simply show no drift. */
+  @supports (animation-timeline: view()) {
+    :root:not([data-motion="reduce"]) .mk-parallax {
+      animation: mk-parallax linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+  /* Screenshots tilt toward the pointer and cards lift with a soft glass
+     highlight under it (FR-5). MotionRoot writes the variables only for a
+     fine pointer that can hover, and only when motion is allowed. */
+  .mk-tilt {
+    transform: perspective(1200px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg));
+    transition: transform 300ms var(--ease-out-soft);
+  }
+  .mk-glow {
+    overflow: hidden;
+    transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+  }
+  .mk-glow::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: -1;
+    width: 280px;
+    height: 280px;
+    margin: -140px 0 0 -140px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--lg-highlight) 0%, transparent 70%);
+    opacity: 0;
+    transform: translate(var(--mx, 50%), var(--my, 50%));
+    transition: opacity 200ms ease-out;
+    pointer-events: none;
+  }
+  .mk-glow:hover,
+  .mk-glow:focus-within {
+    transform: translateY(-3px);
+  }
+  .mk-glow:hover::before,
+  .mk-glow:focus-within::before {
+    opacity: 1;
+  }
+  /* After a grid has entered, its items answer the pointer without the
+     entrance delay. */
+  :root.mk-motion:not([data-motion="reduce"]) [data-reveal-stagger].is-done > * {
+    transition: transform 200ms ease-out, opacity 200ms ease-out, box-shadow 200ms ease-out;
+    transition-delay: 0s;
+  }
+  /* A short press on buttons and button-styled links (FR-6). */
+  .mk-press {
+    transition: transform 120ms ease-out;
+  }
+  .mk-press:active {
+    transform: scale(0.97);
+  }
+}
 .mk-pill-liquid { animation: mk-liquid 240ms cubic-bezier(0.7, 0, 0.2, 1); }
 @keyframes mk-liquid {
   0% { transform: scale(1, 1); }
@@ -677,13 +806,17 @@ select:not([multiple]):not([size]) {
 }
 /* Page content fades in on navigation (180 ms). */
 .mk-page-enter { animation: mk-page-in 180ms ease-out both; }
+@keyframes mk-parallax {
+  from { transform: translateY(24px); }
+  to { transform: translateY(-24px); }
+}
 @keyframes mk-page-in {
   from { opacity: 0; transform: translate3d(0, 6px, 0); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mk-light, .mk-pill-liquid, .mk-page-enter { animation: none; }
-  .mk-pill { transition: none; }
+  .mk-pill, .mk-navbar { transition: none; }
 }
 :root[data-motion="reduce"] .mk-light, :root[data-motion="reduce"] .mk-pill-liquid, :root[data-motion="reduce"] .mk-page-enter { animation: none; }
-:root[data-motion="reduce"] .mk-pill { transition: none; }
+:root[data-motion="reduce"] .mk-pill, :root[data-motion="reduce"] .mk-navbar { transition: none; }
