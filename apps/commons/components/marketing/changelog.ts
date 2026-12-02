@@ -4,6 +4,16 @@ export type Release = { date: string; pr: number; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-02", pr: 301, title: "Pages that move, and smoother scrolling",
+    items: [
+      "Scrolling with a mouse wheel or trackpad glides instead of jumping, in the app and on these pages. The keyboard and touch work as always.",
+      "Every button and link shows it is clickable when you hover it.",
+      "The navbar here sits on glass, slides away while you read and comes back when you scroll up.",
+      "Sections appear as you reach them, screenshots respond to your pointer, and cards lift with a soft highlight.",
+      "If you turn on Reduce motion, in your device or in Settings, all of this stays still.",
+    ],
+  },
+  {
     date: "2026-12-01", pr: 281, title: "Live updates, new landing pages and workspace settings",
     items: [
       "Every page updates as your team works: replies, reactions, reviews, decisions, members, your Inbox and Home, without a refresh.",
