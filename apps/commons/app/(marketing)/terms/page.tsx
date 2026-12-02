@@ -50,7 +50,7 @@ const SECTIONS: LegalSection[] = [
   },
   {
     id: "changes", title: "Changes to these terms",
-    body: <p>If we change these terms in a way that matters, we will update the date above and say so in the Changelog. Using Commons after that means you accept the new terms. Questions: open an issue on <a href="https://github.com/Layconnn/collab-platform/issues">GitHub</a>.</p>,
+    body: <p>If we change these terms in a way that matters, we will update the date above and say so in the Changelog. Using Commons after that means you accept the new terms. Questions: open an issue on <a href="https://github.com/Layconnn/commons/issues">GitHub</a>.</p>,
   },
 ];
 

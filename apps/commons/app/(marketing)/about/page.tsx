@@ -51,7 +51,7 @@ export default function About() {
         <span className={label}>How it is built</span>
         <h2 id="public-title" className={`${h2} mt-3.5`}>In public, from Lagos.</h2>
         <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Commons is built by an independent engineer, in the open. Every change starts as a GitHub issue and lands through a reviewed, tested pull request. The code is open source under the MIT license: read it, run it, build on it.</p>
-        <a href="https://github.com/Layconnn/collab-platform" className={`${secondary} mt-6`}>Read the code on GitHub</a>
+        <a href="https://github.com/Layconnn/commons" className={`${secondary} mt-6`}>Read the code on GitHub</a>
       </div>
       <div>
         <span className={label}>What Commons is not</span>

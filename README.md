@@ -83,8 +83,8 @@ CI also checks lint and types, verifies that migrations match the Prisma schema 
 Prerequisites: Node.js 20.9+ (CI uses 24), pnpm 9, PostgreSQL and Redis.
 
 ```bash
-git clone https://github.com/Layconnn/collab-platform.git
-cd collab-platform
+git clone https://github.com/Layconnn/commons.git
+cd commons
 pnpm install
 cp .env.example apps/commons/.env   # then fill in DATABASE_URL, REDIS_URL and JWT_SECRET
 pnpm -C apps/commons exec prisma migrate dev

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Every Commons release to production, newest first, with what shipped.",
 };
 
-const REPO = "https://github.com/Layconnn/collab-platform/pull";
+const REPO = "https://github.com/Layconnn/commons/pull";
 
 function formatDate(date: string) {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
