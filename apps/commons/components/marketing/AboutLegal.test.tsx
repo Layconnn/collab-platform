@@ -18,7 +18,7 @@ describe("About", () => {
     const { container } = render(<About />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(4);
-    expect(screen.getByRole("link", { name: "Read the code on GitHub" }).getAttribute("href")).toBe("https://github.com/Layconnn/collab-platform");
+    expect(screen.getByRole("link", { name: "Read the code on GitHub" }).getAttribute("href")).toBe("https://github.com/Layconnn/commons");
     expect(internalLinks(container).filter((href) => !LANDING_PATHS.has(href))).toEqual([]);
   });
 });

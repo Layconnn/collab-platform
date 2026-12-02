@@ -86,10 +86,10 @@ Follow the template:
 
 ```bash
 PR_NUM=<pr-number>
-gh release create --repo Layconnn/collab-platform --draft \
+gh release create --repo Layconnn/commons --draft \
   --title "Screenshot assets: PR #${PR_NUM}" --notes "Screenshots for PR #${PR_NUM}" \
   "v${PR_NUM}-screenshots" ./screenshot.png
-gh release view "v${PR_NUM}-screenshots" --repo Layconnn/collab-platform --json assets --jq '.assets[].url'
+gh release view "v${PR_NUM}-screenshots" --repo Layconnn/commons --json assets --jq '.assets[].url'
 ```
 
 Embed with `![alt](<asset-url>)`. Dragging an image into the web editor is a fine manual fallback.

@@ -81,7 +81,7 @@ export default function Security() {
         <h2 className={`${display} text-[clamp(2.25rem,5vw,3.75rem)]`}>Found a security problem?</h2>
         <p className="mx-auto mt-4 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Please report it privately through GitHub&rsquo;s private vulnerability reporting, not in a public issue, so it can be fixed before anyone else knows.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <a href="https://github.com/Layconnn/collab-platform/security/advisories/new" className={primary}>Report a vulnerability<ArrowRight size={17} aria-hidden="true" /></a>
+          <a href="https://github.com/Layconnn/commons/security/advisories/new" className={primary}>Report a vulnerability<ArrowRight size={17} aria-hidden="true" /></a>
           <Link href="/privacy" className={secondary}>Read the privacy notice</Link>
         </div>
       </div>
