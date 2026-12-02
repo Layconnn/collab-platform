@@ -15,12 +15,12 @@ export const secondary = `mk-press glass inline-flex h-12 items-center rounded-f
 // A glass card. `compact` drops the icon tile for dense two-column grids;
 // `kicker` is a small coral label above the title (for "Next" items).
 export function Card({ icon: Icon, title, kicker, compact = false, children }: { icon: LucideIcon; title: string; kicker?: string; compact?: boolean; children: ReactNode }) {
-  if (compact) return <div className="glass rounded-[20px] p-5">
+  if (compact) return <div data-glow className="mk-glow glass rounded-[20px] p-5">
     {kicker ? <span className="font-mono text-xs font-medium uppercase tracking-[0.12em] text-[var(--mk-coral)]">{kicker}</span> : null}
     <h3 className={`${kicker ? "mt-2" : ""} mb-1.5 flex items-center gap-2 text-base font-semibold`}><Icon aria-hidden="true" size={17} strokeWidth={1.8} className="shrink-0 text-[var(--mk-accent)]" />{title}</h3>
     <p className="text-[15px] leading-relaxed text-[var(--mk-muted)]">{children}</p>
   </div>;
-  return <div className="glass rounded-[22px] p-6">
+  return <div data-glow className="mk-glow glass rounded-[22px] p-6">
     <span aria-hidden="true" className="grid size-[42px] place-items-center rounded-xl border border-[color-mix(in_srgb,var(--mk-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--mk-accent)_10%,transparent)] text-[var(--mk-accent)]"><Icon size={20} strokeWidth={1.8} /></span>
     <h3 className="mb-1.5 mt-3.5 text-lg font-semibold">{title}</h3>
     <p className="text-[15px] leading-relaxed text-[var(--mk-muted)]">{children}</p>
