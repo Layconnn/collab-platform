@@ -21,6 +21,9 @@ const { preferencesRouter } = jiti("./routers/preferences.router.ts");
 const { preferencesService } = jiti("../services/preferences.service.ts");
 const { prisma } = jiti("../db/prisma.ts");
 const { redis } = jiti("../cache/redis.ts");
+const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
+// Limits count through redis.incr, which this suite replaces, as before Upstash.
+setRateLimitStore({ limit: async (options, identifier) => ({ success: (await redis.incr(`ratelimit:${options.routeKey}:${identifier}`)) <= options.limit }) });
 redis.incr = async () => 1;
 redis.expire = async () => 1;
 

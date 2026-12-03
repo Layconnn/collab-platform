@@ -85,7 +85,7 @@ These names are the subdomains used in pull request titles (`Commons: <Subdomain
 | Design System | Theme tokens, light/dark/system modes, shared UI states | `styles/globals.css`, `lib/ui-system.ts`, `components/theme/*`, `components/common/*` |
 | Live Updates | Every open page shows teammates' changes without a refresh: id-only notices published after each successful change (Ably in production, Redis pub/sub locally), membership-scoped subscribe-only tokens, rules that refresh only affected queries, no-jump lists, in-place gone states | `server/live/*`, `packages/validators/src/live.ts`, `lib/live/*`, `components/live/*`, `app/api/live/stream/route.ts` |
 
-Cross-cutting concerns used by every subdomain: `server/errors/app-error.ts` (domain errors and the tRPC wrapper), `server/middleware/rateLimit.ts`, `server/observability/*` (security events and Sentry) and `server/cache/redis.ts`.
+Cross-cutting concerns used by every subdomain: `server/errors/app-error.ts` (domain errors and the tRPC wrapper), `server/middleware/rateLimit.ts` (sliding windows with `@upstash/ratelimit` over Upstash's REST API; address limits read the caller's address from Vercel), `server/observability/*` (security events and Sentry) and `server/cache/redis.ts`.
 
 ### Documented slices
 

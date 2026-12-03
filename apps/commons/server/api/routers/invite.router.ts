@@ -1,7 +1,7 @@
 import { createInviteInputSchema, inviteByTokenInputSchema, listInvitesInputSchema, revokeInviteInputSchema } from "@repo/validators/workspace";
 
 import { AppError, execute } from "../../errors/app-error";
-import { createRateLimitGuard, createRateLimitGuardByKey } from "../../middleware/rateLimit";
+import { createRateLimitGuard, createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../middleware/rateLimit";
 import { recordInviteLookupFailure } from "../../observability/security-events";
 import { inviteService } from "../../services/invite.service";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
@@ -38,7 +38,7 @@ export const inviteRouter = createTRPCRouter({
   ),
   // Public: the join page shows where a link leads before anyone signs in.
   describe: publicProcedure.input(inviteByTokenInputSchema).query(async ({ ctx, input }) => {
-    await describeByIp(ctx.ip ?? "unknown", ctx.requestId);
+    await describeByIp(ctx.ip ?? UNKNOWN_CLIENT, ctx.requestId);
     return execute(() => recordingFailure(
       () => inviteService.describe(input.token, ctx.user?.id ?? null),
       { requestId: ctx.requestId, timestamp: new Date().toISOString(), userId: ctx.user?.id ?? null, ip: ctx.ip, action: "describe" },

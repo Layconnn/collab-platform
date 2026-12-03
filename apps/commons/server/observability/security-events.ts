@@ -315,10 +315,16 @@ export async function recordInviteLookupFailure(data: BaseEvent & { userId: stri
   logSecurityEvent("WARN", "security.invite.lookup_failed", { ...data });
 }
 
+// A limit keyed by the caller's address ran without one, so it counted in the
+// bucket shared by every such caller. On Vercel this should never happen.
+export async function recordMissingClientAddress(data: BaseEvent & { routeKey: string }): Promise<void> {
+  logSecurityEvent("WARN", "security.rate_limit.missing_client_address", { ...data });
+}
+
 export async function recordRateLimitHit(data: BaseEvent & {
   userId: string;
   routeKey: string;
-  count: number;
+  limit: number;
 }): Promise<void> {
   const byUserThreshold = SECURITY_ALERT_THRESHOLDS.rateLimitViolationsPerUser;
   const byRouteThreshold = SECURITY_ALERT_THRESHOLDS.rateLimitViolationsPerRoute;

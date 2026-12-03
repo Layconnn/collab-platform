@@ -53,9 +53,11 @@ From the project root in Git Bash:
 
 ```bash
 docker-compose stop postgres notification-worker
-docker-compose up -d redis
+docker-compose up -d redis redis-rest
 pnpm.cmd dev
 ```
+
+`redis-rest` puts Upstash's REST API in front of that Redis for the rate limits (`@upstash/ratelimit`, `server/middleware/rateLimit.ts`). Without it, every rate-limited request fails with a configuration error instead of skipping the limit.
 
 Stopping the containers does not delete their volumes. Windows PostgreSQL (`postgresql-x64-18`) must be running. Open `http://localhost:3000`; do not run plain `docker-compose up -d`, which would start the mismatched worker again. If the dev server is already running, do not start a second copy.
 
@@ -281,7 +283,11 @@ Example variables for a Docker PostgreSQL environment:
 ```bash
 DATABASE_URL="postgresql://postgres:postgres@localhost:5433/postgres"
 REDIS_URL="redis://localhost:6379"
+UPSTASH_REDIS_REST_URL="http://localhost:8079"
+UPSTASH_REDIS_REST_TOKEN="local-upstash-token"
 ```
+
+In production, the two Upstash variables are the REST URL and token of the same Upstash database as `REDIS_URL` (Upstash console → the database → REST API), set in Vercel for Production and Preview.
 
 On the verified Windows machine, `localhost:5433` reaches the populated Windows PostgreSQL service, not the empty Compose database. Use the read-only identity checks above rather than assuming the URL identifies the container.
 
