@@ -4,6 +4,10 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
+  // Rate limits (@upstash/ratelimit) speak Upstash's REST API. Locally and in
+  // CI, the serverless-redis-http container in front of the Redis above.
+  UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
   JWT_SECRET: z.string().min(16),
   TRUSTED_PROXY_TOKEN: z.string().min(16).optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),

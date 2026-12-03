@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { execute } from "../../errors/app-error";
-import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { createRateLimitGuard, createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../middleware/rateLimit";
 import { composeDigestEmail } from "../../services/digest/digest.runner";
 import { digestPreferences, digestSettingsFor } from "../../services/digest/digest.preferences";
 import { buildDigest } from "../../services/digest/digest.service";
@@ -17,9 +17,9 @@ function limited(routeKey: string, limit: number) {
 
 // Unsubscribe links work without signing in, so they are limited per address.
 function publicLimited(routeKey: string, limit: number) {
-  const guard = createRateLimitGuard({ routeKey, limit, windowSeconds: 60 });
+  const guard = createRateLimitGuardByKey({ routeKey, limit, windowSeconds: 60 });
   return publicProcedure.use(async ({ ctx, next }) => {
-    await guard(ctx.ip ?? "unknown", ctx.requestId);
+    await guard(ctx.ip ?? UNKNOWN_CLIENT, ctx.requestId);
     return next();
   });
 }

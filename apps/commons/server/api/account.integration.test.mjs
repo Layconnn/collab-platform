@@ -25,8 +25,10 @@ const { accountService } = jiti("../services/account.service.ts");
 const { base32Decode, hotp, stepAt } = jiti("../services/totp.ts");
 const { prisma } = jiti("../db/prisma.ts");
 const { redis } = jiti("../cache/redis.ts");
-const originalIncr = redis.incr.bind(redis);
-redis.incr = async (key) => (key.startsWith("ratelimit:") ? 1 : originalIncr(key));
+const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
+// Limits are off here; rateLimit.integration.test.mjs covers the real ones.
+const noLimits = { limit: async () => ({ success: true }) };
+setRateLimitStore(noLimits);
 
 const suffix = () => randomUUID().replaceAll("-", "").slice(0, 12);
 const createdUserIds = [];
@@ -84,13 +86,12 @@ test("downloading your data gives everything you put in, once an hour", async ()
   assert.doesNotThrow(() => JSON.stringify(data));
 
   // One export an hour (the real limiter this time).
-  redis.incr = originalIncr;
+  setRateLimitStore(null);
   try {
-    await redis.del(`ratelimit:security.exportData:user:${sam.user.id}`);
     await sam.security.exportData();
     await assert.rejects(sam.security.exportData(), (error) => error.code === "TOO_MANY_REQUESTS");
   } finally {
-    redis.incr = async (key) => (key.startsWith("ratelimit:") ? 1 : originalIncr(key));
+    setRateLimitStore(noLimits);
   }
 });
 

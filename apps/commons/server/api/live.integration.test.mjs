@@ -23,8 +23,10 @@ const { appRouter } = jiti("./root.ts");
 const { prisma } = jiti("../db/prisma.ts");
 const { redis } = jiti("../cache/redis.ts");
 const { setLiveDriverForTests } = jiti("../live/drivers.ts");
-const originalIncr = redis.incr.bind(redis);
-redis.incr = async (key) => (key.startsWith("ratelimit:") ? 1 : originalIncr(key));
+const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
+// Limits are off here; rateLimit.integration.test.mjs covers the real ones.
+const noLimits = { limit: async () => ({ success: true }) };
+setRateLimitStore(noLimits);
 
 const sent = [];
 const revoked = [];

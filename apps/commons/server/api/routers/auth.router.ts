@@ -9,7 +9,7 @@ import {
 
 import { execute } from "../../errors/app-error";
 import { getSessionCookieToken } from "../../middleware/auth";
-import { createRateLimitGuardByKey } from "../../middleware/rateLimit";
+import { createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../middleware/rateLimit";
 import { authService } from "../../services/auth.service";
 import { buildAuthCookies, buildLogoutCookies } from "../../utils/auth-cookies";
 import { clientOf } from "../../services/session.service";
@@ -43,13 +43,13 @@ const changePasswordRateLimit = createRateLimitGuardByKey({
 });
 
 const loginProcedure = publicProcedure.use(async ({ ctx, next }) => {
-  const ip = ctx.ip ?? "unknown";
+  const ip = ctx.ip ?? UNKNOWN_CLIENT;
   await loginRateLimit(ip, ctx.requestId);
   return next();
 });
 
 const registerProcedure = publicProcedure.use(async ({ ctx, next }) => {
-  const ip = ctx.ip ?? "unknown";
+  const ip = ctx.ip ?? UNKNOWN_CLIENT;
   await registerRateLimit(ip, ctx.requestId);
   return next();
 });
@@ -95,7 +95,7 @@ export const authRouter = createTRPCRouter({
 
   verifyTwoStep: publicProcedure
     .use(async ({ ctx, next }) => {
-      await verifyTwoStepRateLimit(ctx.ip ?? "unknown", ctx.requestId);
+      await verifyTwoStepRateLimit(ctx.ip ?? UNKNOWN_CLIENT, ctx.requestId);
       return next();
     })
     .input(verifyTwoStepInputSchema)

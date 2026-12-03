@@ -1,4 +1,5 @@
 import { initTRPC, TRPCError } from "@trpc/server";
+import { ipAddress } from "@vercel/functions";
 import superjson from "superjson";
 
 import { toTRPCError } from "../errors/app-error";
@@ -30,7 +31,11 @@ export type TRPCContext = {
   responseHeaders: Headers;
 };
 
-function resolveClientIp(headers: Headers): string | null {
+// On Vercel, its edge sets the caller's address and replaces anything the
+// caller sent. Elsewhere (local runs, CI) the forwarding headers are all there is.
+export function resolveClientIp(headers: Headers): string | null {
+  if (process.env.VERCEL) return ipAddress(headers) ?? null;
+
   const forwarded = headers.get("x-forwarded-for");
   if (forwarded) {
     return forwarded.split(",")[0]?.trim() ?? null;

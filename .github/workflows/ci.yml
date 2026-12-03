@@ -16,6 +16,9 @@ env:
   NODE_VERSION: 24
   DATABASE_URL: postgresql://postgres:postgres@localhost:5432/my_platform_ci
   REDIS_URL: redis://localhost:6379
+  # Rate limits speak Upstash's REST API: the redis-rest service in front of Redis.
+  UPSTASH_REDIS_REST_URL: http://localhost:8079
+  UPSTASH_REDIS_REST_TOKEN: ci-upstash-token
   JWT_SECRET: ci-jwt-secret-change-me-123456
   NODE_ENV: test
 
@@ -88,6 +91,14 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis-rest:
+        image: hiett/serverless-redis-http:latest
+        ports:
+          - 8079:80
+        env:
+          SRH_MODE: env
+          SRH_TOKEN: ci-upstash-token
+          SRH_CONNECTION_STRING: redis://redis:6379
     env:
       # The decision suites refuse any database whose name does not end in _decision_test.
       DECISION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/my_platform_decision_test
@@ -117,6 +128,8 @@ jobs:
         run: pnpm -C apps/commons run test:notification-security
       - name: API integration
         run: pnpm -C apps/commons run test:integration
+      - name: Rate limits against Upstash's REST API
+        run: pnpm -C apps/commons run test:ratelimit-api
       - name: Decision schema constraints (real database)
         run: pnpm -C apps/commons run test:decision-db
       - name: Decision API (real database, includes a multi-process race)
@@ -232,6 +245,14 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis-rest:
+        image: hiett/serverless-redis-http:latest
+        ports:
+          - 8079:80
+        env:
+          SRH_MODE: env
+          SRH_TOKEN: ci-upstash-token
+          SRH_CONNECTION_STRING: redis://redis:6379
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/my_platform_e2e
       # Live updates over Redis pub/sub, for the two-session tests (e2e/live.spec.ts).
