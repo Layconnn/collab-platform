@@ -12,6 +12,9 @@ process.env.JWT_SECRET ??= "test-jwt-secret-123456789";
 const jiti = createJiti(import.meta.url);
 const { createTRPCContext, createTRPCRouter, protectedProcedure } = jiti("./trpc.ts");
 const { redis } = jiti("../cache/redis.ts");
+const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
+// Limits count through redis.incr, which this suite replaces, as before Upstash.
+setRateLimitStore({ limit: async (options, identifier) => ({ success: (await redis.incr(`ratelimit:${options.routeKey}:${identifier}`)) <= options.limit }) });
 const { persistSession, invalidateSession, invalidateUserSessions, signAccessToken } = jiti("../middleware/auth.ts");
 // Session rows (settings PRD, FR-8) live in the database; this suite checks
 // tokens only, so "last active" is not recorded here.

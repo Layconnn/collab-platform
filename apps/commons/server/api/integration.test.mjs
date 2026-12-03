@@ -33,6 +33,9 @@ prisma.discussionFollow.findMany = async ({ where }) =>
   fakeFollows.filter((f) => f.discussionId === where.discussionId && (!where.state || f.state === where.state)).map((f) => ({ userId: f.userId }));
 const { Prisma } = jiti("../../app/generated/prisma/client.ts");
 const { redis, redisCache } = jiti("../cache/redis.ts");
+const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
+// Limits count through redis.incr, which this suite replaces, as before Upstash.
+setRateLimitStore({ limit: async (options, identifier) => ({ success: (await redis.incr(`ratelimit:${options.routeKey}:${identifier}`)) <= options.limit }) });
 const { notificationQueue } = jiti("../queue/notification.queue.ts");
 const { notificationService, planNotificationDeliveries } = jiti("../services/notification.service.ts");
 const { extractMentions } = jiti("../utils/mentions.ts");
